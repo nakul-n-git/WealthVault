@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>WealthVault • FD, RD & PPF Tracker</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            oled: '#09090B',
+            surface: '#111114',
+            surface2: '#18181B',
+            brand: {
+              400: '#818CF8',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-pb { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    .touch-control { min-height: 44px; }
+
+    /* Privacy Mode Masking */
+    .privacy-active .money {
+      filter: blur(6px);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sheetSlideUp {
+      from { opacity: 0; transform: translateY(100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeUp 0.2s ease-out forwards; }
+    .animate-sheet { animation: sheetSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @media (min-width: 640px) {
+      .animate-sheet { animation: fadeUp 0.2s ease-out forwards; }
+    }
+  </style>
+
+  <!-- PWA Meta & Icons -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#09090B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WealthVault">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-oled dark:text-zinc-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/30">
+
+  <div id="app" class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white dark:bg-surface border-r border-slate-200 dark:border-zinc-800/80 z-30">
+      <div class="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-zinc-800/80">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/20">
+          <i data-lucide="vault" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight leading-none">WealthVault</h1>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">FD • RD • PPF Tracker</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1.5">
+        <button data-nav="dashboard" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+        </button>
+        <button data-nav="investments" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="briefcase" class="w-5 h-5"></i> Investments
+        </button>
+        <button data-nav="tax" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i> FY Tax & TDS
+        </button>
+        <button data-nav="calendar" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i> Calendar
+        </button>
+        <button data-nav="settings" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="settings" class="w-5 h-5"></i> Settings
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-100 dark:border-zinc-800/80 space-y-2">
+        <button onclick="openInvestmentModal()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Investment
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="togglePrivacyMode()" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-surface2 text-xs font-medium hover:bg-slate-200 dark:hover:bg-zinc-800 transition">
+            <i data-lucide="eye" class="w-3.5 h-3.5 privacy-icon-on"></i>
+            <i data-lucide="eye-off" class="w-3.5 h-3.5 privacy-icon-off hidden text-amber-400"></i>
+            <span>Privacy</span>
+          </button>
+          <button onclick="toggleTheme()" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-surface2 text-xs font-medium hover:bg-slate-200 dark:hover:bg-zinc-800 transition">
+            <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block text-amber-400"></i>
+            <i data-lucide="moon" class="w-3.5 h-3.5 dark:hidden text-indigo-600"></i>
+            <span id="desktop-theme-label">Theme</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 md:pl-64 flex flex-col min-h-screen">
+      <!-- Mobile Top Bar -->
+      <header class="md:hidden sticky top-0 z-20 bg-white/90 dark:bg-oled/90 backdrop-blur-md border-b border-slate-200 dark:border-zinc-800/80 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <i data-lucide="vault" class="w-4 h-4"></i>
+          </div>
+          <span class="font-bold text-base tracking-tight">WealthVault</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="togglePrivacyMode()" aria-label="Toggle Privacy Mode" class="p-2 rounded-lg bg-slate-100 dark:bg-surface2 text-slate-600 dark:text-zinc-300">
+            <i data-lucide="eye" class="w-4 h-4 privacy-icon-on"></i>
+            <i data-lucide="eye-off" class="w-4 h-4 privacy-icon-off hidden text-amber-400"></i>
+          </button>
+          <button onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-lg bg-slate-100 dark:bg-surface2 text-slate-600 dark:text-zinc-300">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden text-indigo-600"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic View -->
+      <main id="main-content" class="flex-1 w-full max-w-5xl mx-auto p-4 md:p-6 pb-28 md:pb-12"></main>
+    </div>
+
+    <!-- Expanding Quick-Add FAB -->
+    <div id="fab-container" class="fixed right-4 bottom-20 md:bottom-6 md:right-6 z-30 flex flex-col items-end gap-2.5">
+      <div id="fab-menu" class="hidden flex-col items-end gap-2 animate-fade">
+        <button onclick="quickAddPPFDeposit(); toggleFab(false);" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-lg shadow-emerald-600/30 hover:bg-emerald-500 transition">
+          <i data-lucide="piggy-bank" class="w-4 h-4"></i> Quick PPF Deposit
+        </button>
+        <button onclick="openInvestmentModal(); toggleFab(false);" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> New FD / RD / PPF
+        </button>
+      </div>
+      <button id="fab-btn" onclick="toggleFab()" class="w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-600/30 flex items-center justify-center transition-transform duration-200">
+        <i id="fab-icon" data-lucide="plus" class="w-6 h-6 transition-transform duration-200"></i>
+      </button>
+    </div>
+
+    <!-- Mobile Sticky Bottom Nav -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-surface/95 backdrop-blur-md border-t border-slate-200 dark:border-zinc-800/80 z-30 safe-pb">
+      <div class="grid grid-cols-5 items-center h-16 px-1">
+        <button data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Home</span>
+        </button>
+        <button data-nav="investments" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+          <i data-lucide="briefcase" class="w-5 h-5"></i>
+          <span>Assets</span>
+        </button>
+        <button data-nav="tax" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          <span>Tax/TDS</span>
+        </button>
+        <button data-nav="calendar" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+          <span>Calendar</span>
+        </button>
+        <button data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Add/Edit Investment Modal (Bottom Sheet on Mobile) -->
+  <div id="inv-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeInvestmentModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-2xl bg-white dark:bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[90vh] overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="inv-modal-title" class="text-lg font-bold">Add Investment</h3>
+          <p class="text-xs text-slate-500 dark:text-zinc-400">FD, RD, or PPF with Indian banking rules</p>
+        </div>
+        <button onclick="closeInvestmentModal()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-surface2 text-slate-500 dark:text-zinc-400 touch-control flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="inv-modal-body" class="flex-1 overflow-y-auto p-5"></div>
+    </div>
+  </div>
+
+  <!-- Detail Modal (Bottom Sheet on Mobile) -->
+  <div id="detail-modal" class="fixed inset-0 z-40 hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeDetailModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-4xl bg-white dark:bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[92vh] overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div id="detail-modal-content" class="flex flex-col flex-1 min-h-0 overflow-hidden"></div>
+    </div>
+  </div>
+
+  <!-- FD Tenure Inline Override Modal -->
+  <div id="tenure-modal" class="fixed inset-0 z-[60] hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeTenureModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white dark:bg-surface rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[90vh] overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div class="p-5 sm:p-6 overflow-y-auto">
+        <h3 class="text-base font-bold mb-1">Edit Tenure Cycle</h3>
+        <p id="tenure-modal-sub" class="text-xs text-slate-500 dark:text-zinc-400 mb-4"></p>
+        <form id="tenure-override-form" class="space-y-4">
+          <input type="hidden" id="ov-inv-id">
+          <input type="hidden" id="ov-cycle">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Interest Rate Override (% p.a.)</label>
+            <input type="number" step="0.01" id="ov-rate" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Manual Gross Interest Amount (₹, optional)</label>
+            <input type="number" step="0.01" id="ov-gross-interest" placeholder="Leave blank to calculate from rate" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Payout Override (₹, optional)</label>
+            <input type="number" step="0.01" id="ov-payout" placeholder="Leave blank for default mode" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2">
+            <button type="button" onclick="clearTenureOverride()" class="touch-control px-4 py-2.5 rounded-xl text-xs font-semibold text-rose-500 bg-rose-500/10 hover:bg-rose-500/20">Reset to Auto</button>
+            <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <button type="button" onclick="closeTenureModal()" class="touch-control w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface2">Cancel</button>
+              <button type="submit" class="touch-control w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500">Save</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PPF Deposit Modal -->
+  <div id="ppf-deposit-modal" class="fixed inset-0 z-[60] hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closePpfDepositModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white dark:bg-surface rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[90vh] overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div class="p-5 sm:p-6 overflow-y-auto">
+        <h3 id="ppf-dep-title" class="text-base font-bold mb-1">Add PPF Deposit</h3>
+        <p class="text-xs text-slate-500 dark:text-zinc-400 mb-4">Deposits on or before the 5th earn interest for that month.</p>
+        <form id="ppf-deposit-form" class="space-y-4">
+          <input type="hidden" id="ppf-dep-inv-id">
+          <input type="hidden" id="ppf-dep-id">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Deposit Date</label>
+            <input type="date" id="ppf-dep-date" required class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Amount (₹)</label>
+            <input type="number" step="1" min="1" id="ppf-dep-amount" required placeholder="12500" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Note</label>
+            <input type="text" id="ppf-dep-note" placeholder="e.g. Monthly voluntary transfer" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <button type="button" onclick="closePpfDepositModal()" class="touch-control w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface2">Cancel</button>
+            <button type="submit" class="touch-control w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500">Save Deposit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PPF FY Rate Override Modal -->
+  <div id="ppf-rate-modal" class="fixed inset-0 z-[60] hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closePpfRateModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-sm bg-white dark:bg-surface rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[90vh] overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div class="p-5 sm:p-6 overflow-y-auto">
+        <h3 class="text-base font-bold mb-1">Override PPF Annual Rate</h3>
+        <p id="ppf-rate-sub" class="text-xs text-slate-500 dark:text-zinc-400 mb-4"></p>
+        <form id="ppf-rate-form" class="space-y-4">
+          <input type="hidden" id="ppf-rate-inv-id">
+          <input type="hidden" id="ppf-rate-fy">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1.5">Annual Interest Rate (%)</label>
+            <input type="number" step="0.01" id="ppf-rate-val" required class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2">
+            <button type="button" onclick="clearPpfRateOverride()" class="touch-control px-4 py-2.5 rounded-xl text-xs font-semibold text-rose-500 bg-rose-500/10 hover:bg-rose-500/20">Reset</button>
+            <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <button type="button" onclick="closePpfRateModal()" class="touch-control w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface2">Cancel</button>
+              <button type="submit" class="touch-control w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Save</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-[70] hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-sm bg-white dark:bg-surface rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div class="p-5 sm:p-6">
+        <h3 id="confirm-title" class="text-base font-bold mb-1.5">Confirm Action</h3>
+        <p id="confirm-msg" class="text-xs text-slate-500 dark:text-zinc-400 mb-5 leading-relaxed"></p>
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <button onclick="closeConfirmModal()" class="touch-control w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-surface2">Cancel</button>
+          <button id="confirm-ok-btn" class="touch-control w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[80] space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & SAMPLE DATA
+    // =========================================================================
+    const STORAGE_KEY = 'wealthvault_v3_data';
+    const SETTINGS_KEY = 'wealthvault_v3_settings';
+    const THEME_KEY = 'wealthvault_v3_theme';
+
+    const BANKS = ['ICICI Bank', 'SBI', 'Indian Bank', 'Canara Bank', 'Other'];
+    const BANK_FILTER_LABELS = ['All', 'ICICI Bank', 'SBI', 'Indian Bank', 'Canara Bank'];
+
+    const BANK_META = {
+      'ICICI Bank': { short: 'ICICI', badge: 'bg-orange-500/15 text-orange-500 dark:text-orange-400 border-orange-500/30', hex: '#EA580C' },
+      'SBI': { short: 'SBI', badge: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30', hex: '#0EA5E9' },
+      'Indian Bank': { short: 'Indian Bank', badge: 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30', hex: '#14B8A6' },
+      'Canara Bank': { short: 'Canara Bank', badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30', hex: '#D97706' },
+      'Other': { short: 'Other', badge: 'bg-zinc-500/15 text-zinc-500 dark:text-zinc-400 border-zinc-500/30', hex: '#71717A' }
+    };
+
+    const SAMPLE_DATA = [
+      {
+        id: 'fd-icici-1',
+        type: 'FD',
+        bank: 'ICICI Bank',
+        accountNumber: 'ICICI004829104',
+        principal: 350000,
+        startDate: '2026-01-08',
+        interestRate: 7.25,
+        tenureDays: 365,
+        payoutMode: 'Cumulative (On Maturity)',
+        compounding: 'Quarterly',
+        autoRenewal: true,
+        tdsApplicable: true,
+        status: 'Active',
+        nominee: 'Priya Sharma',
+        branchIfsc: 'ICIC0000482',
+        holdingMode: 'Either or Survivor',
+        notes: 'Maturing soon! Review renewal rate.',
+        tenureOverrides: {}
+      },
+      {
+        id: 'fd-sbi-2',
+        type: 'FD',
+        bank: 'SBI',
+        accountNumber: 'SBI3920194851',
+        principal: 450000,
+        startDate: '2024-06-15',
+        interestRate: 7.10,
+        tenureDays: 365,
+        payoutMode: 'Cumulative (On Maturity)',
+        compounding: 'Quarterly',
+        autoRenewal: true,
+        tdsApplicable: true,
+        status: 'Active',
+        nominee: 'Ramesh Kumar',
+        branchIfsc: 'SBIN0001842',
+        holdingMode: 'Single',
+        notes: 'Auto-renews annually post-TDS.',
+        tenureOverrides: { 2: { rate: 6.85 } }
+      },
+      {
+        id: 'rd-ib-3',
+        type: 'RD',
+        bank: 'Indian Bank',
+        accountNumber: 'IBRD73829104',
+        monthlyInstallment: 12000,
+        startDate: '2025-04-10',
+        interestRate: 6.90,
+        tenureMonths: 36,
+        compounding: 'Quarterly',
+        tdsApplicable: false,
+        status: 'Active',
+        nominee: 'Priya Sharma',
+        branchIfsc: 'IDIB000T012',
+        holdingMode: 'Single',
+        notes: 'Recurring deposit for future goal.',
+        tenureOverrides: {}
+      },
+      {
+        id: 'fd-can-4',
+        type: 'FD',
+        bank: 'Canara Bank',
+        accountNumber: 'CAN9918273645',
+        principal: 500000,
+        startDate: '2025-09-01',
+        interestRate: 7.40,
+        tenureDays: 444,
+        payoutMode: 'Monthly Payout',
+        compounding: 'Monthly',
+        autoRenewal: true,
+        tdsApplicable: true,
+        status: 'Active',
+        nominee: 'Priya Sharma',
+        branchIfsc: 'CNRB0001420',
+        holdingMode: 'Either or Survivor',
+        notes: 'Monthly income FD for household expenses.',
+        tenureOverrides: {}
+      },
+      {
+        id: 'ppf-can-5',
+        type: 'PPF',
+        bank: 'Canara Bank',
+        accountNumber: 'CANPPF44019283',
+        openingBalance: 120000,
+        startDate: '2024-04-01',
+        interestRate: 7.10,
+        ppfExtensionBlocks: 0,
+        status: 'Active',
+        nominee: 'Priya Sharma',
+        branchIfsc: 'CNRB0001420',
+        holdingMode: 'Single',
+        notes: 'Long-term tax-free retirement corpus (Sec 80C).',
+        fyRateOverrides: {},
+        deposits: [
+          { id: 'd1', date: '2024-04-04', amount: 50000, note: 'April lump sum (before 5th)' },
+          { id: 'd2', date: '2024-10-03', amount: 40000, note: 'Bonus contribution' },
+          { id: 'd3', date: '2025-01-12', amount: 30000, note: 'After 5th - earns from Feb' },
+          { id: 'd4', date: '2025-04-02', amount: 60000, note: 'FY 25-26 start' },
+          { id: 'd5', date: '2026-05-04', amount: 45000, note: 'FY 26-27 voluntary deposit' },
+          { id: 'd6', date: '2026-10-03', amount: 25000, note: 'Diwali savings' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let state = {
+      investments: [],
+      settings: {
+        privacyMode: false,
+        isSeniorCitizen: false,
+        lastBackupDate: null
+      },
+      activeView: 'dashboard',
+      listMode: 'card',
+      filters: {
+        bank: 'All',
+        type: 'All',
+        search: '',
+        listType: 'All',
+        listStatus: 'All'
+      },
+      charts: {},
+      activeDetailId: null,
+      detailTab: 'statement',
+      fabOpen: false,
+      confirmCallback: null
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    const fmtINR = (val) => new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(Math.round(val || 0));
+
+    const fmtDate = (d) => {
+      const date = new Date(d);
+      if (isNaN(date)) return '-';
+      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+
+    const parseDate = (str) => {
+      const d = new Date(str + (str.length === 10 ? 'T00:00:00' : ''));
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    const todayDate = () => {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    const addDays = (date, days) => {
+      const d = new Date(date);
+      d.setDate(d.getDate() + Number(days));
+      return d;
+    };
+
+    const addMonths = (date, months) => {
+      const d = new Date(date);
+      d.setMonth(d.getMonth() + Number(months));
+      return d;
+    };
+
+    const diffDays = (a, b) => Math.round((b - a) / (1000 * 60 * 60 * 24));
+
+    const compPerYear = (freq) => {
+      if (freq === 'Monthly') return 12;
+      if (freq === 'Quarterly') return 4;
+      if (freq === 'Half-Yearly') return 2;
+      if (freq === 'Yearly') return 1;
+      return 0;
+    };
+
+    const getCurrentFYInfo = () => {
+      const now = todayDate();
+      const startY = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      return {
+        label: `${startY}-${String(startY + 1).slice(-2)}`,
+        start: new Date(startY, 3, 1),
+        end: new Date(startY + 1, 2, 31)
+      };
+    };
+
+    const circularProgressSVG = (pct, color = '#6366F1', size = 44) => {
+      const r = (size - 6) / 2;
+      const c = 2 * Math.PI * r;
+      const offset = c - (Math.min(100, Math.max(0, pct)) / 100) * c;
+      return `
+        <svg width="${size}" height="${size}" class="shrink-0 -rotate-90">
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="currentColor" stroke-width="4" fill="none" class="text-slate-200 dark:text-zinc-800" />
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round"
+            stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+        </svg>
+      `;
+    };
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-zinc-800';
+      el.className = `${cls} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium pointer-events-auto animate-fade flex items-center gap-2`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-4 h-4"></i><span>${msg}</span>`;
+      c.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function openConfirm(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      state.confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      state.confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      const cb = state.confirmCallback;
+      closeConfirmModal();
+      if (cb) cb();
+    });
+
+    // =========================================================================
+    // PERSISTENCE, THEME & PRIVACY
+    // =========================================================================
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state.investments = JSON.parse(raw);
+        else {
+          state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA));
+          saveData();
+        }
+        const sRaw = localStorage.getItem(SETTINGS_KEY);
+        if (sRaw) state.settings = { ...state.settings, ...JSON.parse(sRaw) };
+      } catch (e) {
+        state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      }
+      applyPrivacyMode();
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.investments));
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+    }
+
+    function togglePrivacyMode() {
+      state.settings.privacyMode = !state.settings.privacyMode;
+      saveSettings();
+      applyPrivacyMode();
+    }
+
+    function applyPrivacyMode() {
+      const on = !!state.settings.privacyMode;
+      document.body.classList.toggle('privacy-active', on);
+      document.querySelectorAll('.privacy-icon-on').forEach(el => el.classList.toggle('hidden', on));
+      document.querySelectorAll('.privacy-icon-off').forEach(el => el.classList.toggle('hidden', !on));
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const isDark = saved === null ? true : saved === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      if (state.activeView === 'dashboard') renderDashboardCharts();
+    }
+
+    function toggleFab(force) {
+      state.fabOpen = typeof force === 'boolean' ? force : !state.fabOpen;
+      const menu = document.getElementById('fab-menu');
+      const icon = document.getElementById('fab-icon');
+      menu.classList.toggle('hidden', !state.fabOpen);
+      menu.classList.toggle('flex', state.fabOpen);
+      icon.style.transform = state.fabOpen ? 'rotate(45deg)' : 'rotate(0deg)';
+    }
+
+    function quickAddPPFDeposit() {
+      const ppf = state.investments.find(i => i.type === 'PPF');
+      if (!ppf) {
+        showToast('No PPF account found. Create one first.', 'info');
+        openInvestmentModal();
+        return;
+      }
+      openPpfDepositModal(ppf.id);
+    }
+
+    // =========================================================================
+    // CALCULATION ENGINE: FD, RD, PPF
+    // =========================================================================
+    function calculateFD(inv) {
+      const now = todayDate();
+      const start = parseDate(inv.startDate);
+      const days = Math.max(1, Number(inv.tenureDays || 365));
+      const isCumulative = inv.payoutMode === 'Cumulative (On Maturity)';
+      const n = compPerYear(inv.compounding || 'Quarterly');
+      const overrides = inv.tenureOverrides || {};
+      const rows = [];
+
+      let cycleStart = new Date(start);
+      let openingP = Number(inv.principal || 0);
+      let cycle = 1;
+
+      let totalGross = 0, totalTDS = 0, totalNet = 0;
+      let currentPrincipal = openingP;
+      let currentRate = Number(inv.interestRate || 0);
+      let nextMaturityDate = addDays(start, days);
+      let daysRemaining = 0, progressPct = 0, currentCycleElapsedDays = 0;
+
+      while (cycle <= 40) {
+        const cycleEnd = addDays(cycleStart, days);
+        const ov = overrides[cycle] || {};
+        const effRate = ov.rate !== undefined ? Number(ov.rate) : Number(inv.interestRate);
+        const tYears = days / 365;
+
+        let grossInt = 0;
+        if (ov.grossInterest !== undefined) {
+          grossInt = Number(ov.grossInterest);
+        } else if (isCumulative && n > 0) {
+          grossInt = openingP * (Math.pow(1 + (effRate / 100) / n, n * tYears) - 1);
+        } else {
+          grossInt = openingP * (effRate / 100) * tYears;
+        }
+
+        const tds = inv.tdsApplicable ? grossInt * 0.10 : 0;
+        const netInt = grossInt - tds;
+        const payout = ov.payout !== undefined ? Number(ov.payout) : (isCumulative ? 0 : netInt);
+        const closingP = isCumulative ? (openingP + netInt - payout) : openingP;
+
+        const isCompleted = cycleEnd <= now;
+        const isCurrent = cycleStart <= now && cycleEnd > now;
+
+        let status = 'Upcoming';
+        if (inv.status === 'Closed' && isCurrent) status = 'Closed';
+        else if (isCompleted) status = inv.autoRenewal ? 'Renewed' : 'Matured';
+        else if (isCurrent) status = 'Active';
+
+        rows.push({
+          cycle, startDate: new Date(cycleStart), endDate: new Date(cycleEnd),
+          opening: openingP, rate: effRate, grossInterest: grossInt, tds, netInterest: netInt,
+          payout, closing: closingP, status,
+          hasOverride: !!(ov.rate !== undefined || ov.grossInterest !== undefined || ov.payout !== undefined)
+        });
+
+        if (isCompleted) {
+          totalGross += grossInt; totalTDS += tds; totalNet += netInt;
+        } else if (isCurrent) {
+          const elapsed = Math.max(0, diffDays(cycleStart, now));
+          currentCycleElapsedDays = elapsed;
+          const frac = Math.min(1, elapsed / days);
+          totalGross += grossInt * frac; totalTDS += tds * frac; totalNet += netInt * frac;
+          currentPrincipal = openingP; currentRate = effRate;
+          nextMaturityDate = new Date(cycleEnd);
+          daysRemaining = Math.max(0, diffDays(now, cycleEnd));
+          progressPct = Math.round(frac * 100);
+        }
+
+        if (!inv.autoRenewal || !isCompleted || inv.status === 'Closed') break;
+        openingP = closingP;
+        cycleStart = new Date(cycleEnd);
+        cycle++;
+      }
+
+      const invested = Number(inv.principal || 0);
+      const currentValue = isCumulative ? (invested + totalNet) : currentPrincipal;
+
+      // Approximate current FY interest for TDS Radar
+      const fyInfo = getCurrentFYInfo();
+      let currentFYInterest = 0;
+      rows.forEach(r => {
+        const overlapStart = new Date(Math.max(r.startDate.getTime(), fyInfo.start.getTime()));
+        const overlapEnd = new Date(Math.min(r.endDate.getTime(), fyInfo.end.getTime()));
+        if (overlapEnd > overlapStart) {
+          const overlapDays = diffDays(overlapStart, overlapEnd);
+          const rowDays = Math.max(1, diffDays(r.startDate, r.endDate));
+          currentFYInterest += r.grossInterest * (overlapDays / rowDays);
+        }
+      });
+
+      return {
+        invested, currentPrincipal, grossInterest: totalGross, tdsDeducted: totalTDS,
+        netInterest: totalNet, currentValue, currentRate, nextMaturityDate,
+        daysRemaining, progressPct, currentCycleElapsedDays, currentFYInterest,
+        schedule: rows, nextLabel: 'Next Maturity'
+      };
+    }
+
+    function calculateRD(inv) {
+      const now = todayDate();
+      const start = parseDate(inv.startDate);
+      const months = Math.max(1, Number(inv.tenureMonths || 12));
+      const mInst = Number(inv.monthlyInstallment || 0);
+      const r = Number(inv.interestRate || 0) / 100;
+      const n = compPerYear(inv.compounding || 'Quarterly') || 4;
+      const end = addMonths(start, months);
+
+      const rows = [];
+      let balance = 0, totalDeposits = 0, totalGross = 0, totalTDS = 0, totalNet = 0;
+      let currentFYInterest = 0;
+      const fyInfo = getCurrentFYInfo();
+
+      const numQuarters = Math.ceil(months / 3);
+      for (let q = 1; q <= numQuarters; q++) {
+        const qStartM = (q - 1) * 3;
+        const qEndM = Math.min(months, q * 3);
+        const qMonths = qEndM - qStartM;
+        const qStart = addMonths(start, qStartM);
+        const qEnd = addMonths(start, qEndM);
+        const qOpening = balance;
+        const qDep = qMonths * mInst;
+
+        let qGross = 0;
+        for (let m = 0; m < qMonths; m++) {
+          qGross += mInst * (r * ((qMonths - m) / 12));
+        }
+        qGross += qOpening * (Math.pow(1 + r / n, n * (qMonths / 12)) - 1);
+
+        const qTDS = inv.tdsApplicable ? qGross * 0.10 : 0;
+        const qNet = qGross - qTDS;
+        balance = qOpening + qDep + qNet;
+
+        // Overlap with current FY for TDS Radar
+        const ovStart = new Date(Math.max(qStart.getTime(), fyInfo.start.getTime()));
+        const ovEnd = new Date(Math.min(qEnd.getTime(), fyInfo.end.getTime()));
+        if (ovEnd > ovStart) {
+          currentFYInterest += qGross * (diffDays(ovStart, ovEnd) / Math.max(1, diffDays(qStart, qEnd)));
+        }
+
+        const isCompleted = qEnd <= now;
+        const isCurrent = qStart <= now && qEnd > now;
+
+        if (isCompleted) {
+          totalDeposits += qDep; totalGross += qGross; totalTDS += qTDS; totalNet += qNet;
+        } else if (isCurrent) {
+          const frac = Math.min(1, Math.max(0, diffDays(qStart, now) / Math.max(1, diffDays(qStart, qEnd))));
+          const paidInQ = Math.min(qMonths, Math.max(1, Math.floor(frac * qMonths) + 1));
+          totalDeposits += paidInQ * mInst;
+          totalGross += qGross * frac; totalTDS += qTDS * frac; totalNet += qNet * frac;
+        }
+
+        rows.push({
+          label: `Q${q} (M${qStartM + 1}–M${qEndM})`,
+          startDate: qStart, endDate: qEnd, opening: qOpening, deposits: qDep,
+          rate: Number(inv.interestRate), grossInterest: qGross, tds: qTDS,
+          netInterest: qNet, closing: balance,
+          status: isCompleted ? 'Completed' : (isCurrent ? 'Active' : 'Upcoming')
+        });
+      }
+
+      const elapsedDays = Math.max(0, diffDays(start, now));
+      const totalDays = Math.max(1, diffDays(start, end));
+      const progressPct = Math.min(100, Math.round((elapsedDays / totalDays) * 100));
+
+      return {
+        invested: totalDeposits, currentPrincipal: totalDeposits,
+        grossInterest: totalGross, tdsDeducted: totalTDS, netInterest: totalNet,
+        currentValue: totalDeposits + totalNet, currentRate: Number(inv.interestRate),
+        nextMaturityDate: end, daysRemaining: Math.max(0, diffDays(now, end)),
+        progressPct, currentFYInterest, schedule: rows, nextLabel: 'Maturity Date'
+      };
+    }
+
+    function calculatePPF(inv) {
+      const now = todayDate();
+      const start = parseDate(inv.startDate);
+      const deposits = [...(inv.deposits || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const overrides = inv.fyRateOverrides || {};
+
+      const startFYYear = start.getMonth() >= 3 ? start.getFullYear() : start.getFullYear() - 1;
+      const nowFYYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+      const endFYYear = Math.max(nowFYYear, startFYYear);
+
+      let runningBalance = Number(inv.openingBalance || 0);
+      let totalDeposits = runningBalance;
+      let totalInterest = 0;
+      const fyRows = [];
+      let currentFYDeposits = 0;
+      const currentFYLabel = `${nowFYYear}-${String(nowFYYear + 1).slice(-2)}`;
+
+      for (let fyY = startFYYear; fyY <= endFYYear; fyY++) {
+        const fyLabel = `${fyY}-${String(fyY + 1).slice(-2)}`;
+        const rate = overrides[fyLabel] !== undefined ? Number(overrides[fyLabel]) : Number(inv.interestRate || 7.1);
+        const opening = runningBalance;
+        let fyDepTotal = 0, fyInterestAccrued = 0;
+
+        for (let i = 0; i < 12; i++) {
+          const mYear = i < 9 ? fyY : fyY + 1;
+          const mIdx = (i + 3) % 12;
+          const mStart = new Date(mYear, mIdx, 1);
+          const mEnd = new Date(mYear, mIdx + 1, 0);
+
+          const mDeposits = deposits.filter(d => {
+            const dt = parseDate(d.date);
+            return dt >= mStart && dt <= mEnd;
+          });
+
+          let depOnOrBefore5 = 0, depAfter5 = 0;
+          mDeposits.forEach(d => {
+            if (parseDate(d.date).getDate() <= 5) depOnOrBefore5 += Number(d.amount);
+            else depAfter5 += Number(d.amount);
+          });
+
+          const eligibleBalance = runningBalance + depOnOrBefore5;
+          const monthDepositSum = depOnOrBefore5 + depAfter5;
+          const isFutureMonth = mStart > now;
+          const monthInt = isFutureMonth ? 0 : (eligibleBalance * (rate / 100)) / 12;
+
+          if (!isFutureMonth) {
+            fyDepTotal += monthDepositSum;
+            fyInterestAccrued += monthInt;
+          }
+          runningBalance += monthDepositSum;
+        }
+
+        const march31 = new Date(fyY + 1, 2, 31);
+        runningBalance += fyInterestAccrued;
+        totalDeposits += fyDepTotal;
+        totalInterest += fyInterestAccrued;
+        if (fyLabel === currentFYLabel) currentFYDeposits = fyDepTotal;
+
+        fyRows.push({
+          fy: fyLabel, opening, deposits: fyDepTotal, rate,
+          grossInterest: fyInterestAccrued, tds: 0, netInterest: fyInterestAccrued,
+          closing: runningBalance, status: march31 <= now ? 'Credited' : 'Accruing',
+          hasOverride: overrides[fyLabel] !== undefined
+        });
+      }
+
+      const nextCreditDate = new Date(nowFYYear + 1, 2, 31);
+      const currentRate = overrides[currentFYLabel] !== undefined ? Number(overrides[currentFYLabel]) : Number(inv.interestRate || 7.1);
+      const openingFYLabel = `${startFYYear}-${String(startFYYear + 1).slice(-2)}`;
+      const extensionBlocks = Math.max(0, Number(inv.ppfExtensionBlocks || 0));
+      const maturityDate = new Date(startFYYear + 1 + 15 + (extensionBlocks * 5), 3, 1);
+
+      const daysToMaturity = Math.max(0, diffDays(now, maturityDate));
+      const remYears = Math.floor(daysToMaturity / 365);
+      const remMonths = Math.floor((daysToMaturity % 365) / 30);
+      const maturityCountdown = daysToMaturity <= 0 ? 'Matured' : `${remYears}y ${remMonths}m remaining`;
+      const projectedMaturityValue = runningBalance * Math.pow(1 + (currentRate / 100), daysToMaturity / 365);
+
+      const fyIndex = (nowFYYear - startFYYear) + 1;
+      const loanEligible = fyIndex >= 3 && fyIndex <= 6;
+      const loanStatus = fyIndex < 3 ? `From FY ${startFYYear + 2}-${String(startFYYear + 3).slice(-2)}` : (fyIndex <= 6 ? 'Eligible (3rd–6th FY)' : 'Window Closed');
+      const withdrawalEligible = fyIndex >= 7;
+      const withdrawalStatus = withdrawalEligible ? 'Eligible (7th FY+)' : `From FY ${startFYYear + 6}-${String(startFYYear + 7).slice(-2)}`;
+
+      return {
+        invested: totalDeposits, currentPrincipal: totalDeposits,
+        grossInterest: totalInterest, tdsDeducted: 0, netInterest: totalInterest,
+        currentValue: runningBalance, currentRate, openingFYLabel,
+        maturityDate, maturityCountdown, daysToMaturity, extensionBlocks,
+        projectedMaturityValue, fyIndex, loanEligible, loanStatus,
+        withdrawalEligible, withdrawalStatus, currentFYInterest: 0,
+        nextMaturityDate: nextCreditDate, daysRemaining: Math.max(0, diffDays(now, nextCreditDate)),
+        progressPct: Math.min(100, Math.round((currentFYDeposits / 150000) * 100)),
+        currentFYDeposits, currentFYLabel, schedule: fyRows, nextLabel: 'March 31 Credit'
+      };
+    }
+
+    function computeInvestment(inv) {
+      if (inv.type === 'FD') return { ...inv, calc: calculateFD(inv) };
+      if (inv.type === 'RD') return { ...inv, calc: calculateRD(inv) };
+      return { ...inv, calc: calculatePPF(inv) };
+    }
+
+    const getAllComputed = () => state.investments.map(computeInvestment);
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function navigateTo(view) {
+      state.activeView = view;
+      updateNavHighlight();
+      renderView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavHighlight() {
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        const active = btn.dataset.nav === state.activeView;
+        btn.className = `nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+          active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-surface2'
+        }`;
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.nav === state.activeView;
+        btn.className = `nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium ${
+          active ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-500'
+        }`;
+      });
+    }
+
+    function destroyCharts() {
+      Object.values(state.charts).forEach(c => { try { c.destroy(); } catch (e) {} });
+      state.charts = {};
+    }
+
+    function renderView() {
+      destroyCharts();
+      const main = document.getElementById('main-content');
+      if (state.activeView === 'dashboard') {
+        main.innerHTML = renderDashboardHTML();
+        renderDashboardCharts();
+      } else if (state.activeView === 'investments') {
+        main.innerHTML = renderInvestmentsHTML();
+      } else if (state.activeView === 'tax') {
+        main.innerHTML = renderTaxTDSHTML();
+      } else if (state.activeView === 'calendar') {
+        main.innerHTML = renderCalendarHTML();
+      } else if (state.activeView === 'settings') {
+        main.innerHTML = renderSettingsHTML();
+      }
+      applyPrivacyMode();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // VIEW: DASHBOARD (Smart Alerts, Sparkline, KPIs, Charts)
+    // =========================================================================
+    function renderDashboardHTML() {
+      const all = getAllComputed();
+      const items = all.filter(i => {
+        if (state.filters.bank !== 'All' && i.bank !== state.filters.bank) return false;
+        if (state.filters.type !== 'All' && i.type !== state.filters.type) return false;
+        return true;
+      });
+
+      const totalInvested = items.reduce((s, i) => s + i.calc.invested, 0);
+      const totalNetInt = items.reduce((s, i) => s + i.calc.netInterest, 0);
+      const totalValue = items.reduce((s, i) => s + i.calc.currentValue, 0);
+      const weightedRate = totalInvested > 0
+        ? items.reduce((s, i) => s + (i.calc.currentRate * i.calc.invested), 0) / totalInvested
+        : 0;
+
+      // Smart Alerts
+      const alerts = [];
+      const maturingSoon = all.filter(i => i.type === 'FD' && i.status === 'Active' && i.calc.daysRemaining <= 14);
+      maturingSoon.forEach(fd => {
+        alerts.push(`
+          <div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0"></i>
+              <p class="text-xs font-medium text-amber-700 dark:text-amber-300 truncate"><strong>${fd.bank} FD</strong> matures in <strong>${fd.calc.daysRemaining}d</strong> (${fmtDate(fd.calc.nextMaturityDate)}).</p>
+            </div>
+            <button onclick="openDetailModal('${fd.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-[11px] font-bold shrink-0">Review</button>
+          </div>
+        `);
+      });
+
+      const dom = todayDate().getDate();
+      const hasPPF = all.some(i => i.type === 'PPF');
+      if (hasPPF && (dom >= 1 && dom <= 5 || dom >= 28)) {
+        const msg = dom <= 5
+          ? `PPF 5th-of-month cutoff is in <strong>${Math.max(0, 5 - dom)} day(s)</strong>. Deposit before the 5th to earn this month's interest.`
+          : `New month approaching! Plan your voluntary PPF deposit before the <strong>5th</strong>.`;
+        alerts.push(`
+          <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+              <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">${msg}</p>
+            </div>
+            <button onclick="quickAddPPFDeposit()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">Deposit</button>
+          </div>
+        `);
+      }
+
+      const upcoming = [...items].filter(i => i.status === 'Active').sort((a, b) => a.calc.nextMaturityDate - b.calc.nextMaturityDate).slice(0, 5);
+
+      return `
+        <div class="space-y-4 animate-fade">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold tracking-tight">Portfolio Dashboard</h2>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Real-time Indian FD, RD & PPF wealth summary</p>
+            </div>
+          </div>
+
+          ${alerts.length ? `<div class="space-y-2">${alerts.join('')}</div>` : ''}
+
+          <!-- Filter Pills -->
+          <div class="bg-white dark:bg-surface p-3 rounded-2xl border border-slate-200 dark:border-zinc-800/80 space-y-2.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mr-1 shrink-0">Bank</span>
+              ${BANK_FILTER_LABELS.map(b => `
+                <button onclick="state.filters.bank='${b}'; renderView();" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+                  state.filters.bank === b ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-surface2 text-slate-600 dark:text-zinc-300'
+                }">${b === 'All' ? 'All Banks' : (BANK_META[b]?.short || b)}</button>
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100 dark:border-zinc-800/70">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mr-1 shrink-0">Type</span>
+              ${['All', 'FD', 'RD', 'PPF'].map(t => `
+                <button onclick="state.filters.type='${t}'; renderView();" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+                  state.filters.type === t ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-surface2 text-slate-600 dark:text-zinc-300'
+                }">${t}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Total Invested</p>
+              <p class="text-lg md:text-xl font-bold tabular-nums money mt-1.5">${fmtINR(totalInvested)}</p>
+              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">${items.length} account(s)</p>
+            </div>
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Net Interest Earned</p>
+              <p class="text-lg md:text-xl font-bold tabular-nums money text-emerald-600 dark:text-emerald-400 mt-1.5">${fmtINR(totalNetInt)}</p>
+              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">Post-TDS accrued</p>
+            </div>
+            <div class="bg-indigo-600 text-white p-4 rounded-2xl shadow-lg shadow-indigo-600/20">
+              <p class="text-[11px] font-semibold text-indigo-100 uppercase tracking-wide">Portfolio Value</p>
+              <p class="text-lg md:text-xl font-bold tabular-nums money mt-1.5">${fmtINR(totalValue)}</p>
+              <p class="text-[11px] text-indigo-200 mt-1">Principal + Net Int.</p>
+            </div>
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Weighted Avg Rate</p>
+              <p class="text-lg md:text-xl font-bold tabular-nums text-amber-500 dark:text-amber-400 mt-1.5">${weightedRate.toFixed(2)}%</p>
+              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">Per annum yield</p>
+            </div>
+          </div>
+
+          <!-- 12-Month Net Worth Growth Sparkline -->
+          <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">12-Month Projected Net-Worth Growth</h3>
+              <span class="text-xs font-bold text-emerald-500 tabular-nums money">+${fmtINR(totalValue * (weightedRate / 100))}/yr est.</span>
+            </div>
+            <div class="h-28 relative"><canvas id="chart-sparkline"></canvas></div>
+          </div>
+
+          <!-- Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-3">Allocation by Type</h3>
+              <div class="h-48 relative flex items-center justify-center"><canvas id="chart-type"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-3">Bank-wise Distribution</h3>
+              <div class="h-48 relative"><canvas id="chart-bank"></canvas></div>
+            </div>
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-3">Principal vs Net Interest</h3>
+              <div class="h-48 relative flex items-center justify-center"><canvas id="chart-split"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Upcoming Maturities -->
+          <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold">Upcoming Maturities & Milestones</h3>
+              <button onclick="navigateTo('calendar')" class="text-xs font-semibold text-indigo-500 hover:underline">View Calendar</button>
+            </div>
+            <div class="divide-y divide-slate-100 dark:divide-zinc-800/70">
+              ${upcoming.map(i => `
+                <div onclick="openDetailModal('${i.id}')" class="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-surface2/60 px-2 -mx-2 rounded-xl transition">
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold truncate">${i.bank} • ${i.type}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">${i.calc.nextLabel}: <strong>${fmtDate(i.calc.nextMaturityDate)}</strong> • ${i.calc.daysRemaining}d left</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-sm font-bold tabular-nums money">${fmtINR(i.calc.currentValue)}</p>
+                    <p class="text-[10px] font-semibold text-emerald-500 tabular-nums">${i.calc.currentRate}% p.a.</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboardCharts() {
+      const items = getAllComputed().filter(i => {
+        if (state.filters.bank !== 'All' && i.bank !== state.filters.bank) return false;
+        if (state.filters.type !== 'All' && i.type !== state.filters.type) return false;
+        return true;
+      });
+      const isDark = document.documentElement.classList.contains('dark');
+      const txt = isDark ? '#A1A1AA' : '#475569';
+      const grid = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+
+      // Sparkline
+      const totalVal = items.reduce((s, i) => s + i.calc.currentValue, 0);
+      const totalInv = items.reduce((s, i) => s + i.calc.invested, 0);
+      const wRate = totalInv > 0 ? items.reduce((s, i) => s + (i.calc.currentRate * i.calc.invested), 0) / totalInv : 7.0;
+      const monthlyLabels = [];
+      const monthlyVals = [];
+      const now = todayDate();
+      for (let m = 0; m < 12; m++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + m, 1);
+        monthlyLabels.push(d.toLocaleDateString('en-IN', { month: 'short' }));
+        monthlyVals.push(Math.round(totalVal * Math.pow(1 + (wRate / 100) / 12, m)));
+      }
+      const ctxS = document.getElementById('chart-sparkline');
+      if (ctxS) {
+        state.charts.spark = new Chart(ctxS, {
+          type: 'line',
+          data: {
+            labels: monthlyLabels,
+            datasets: [{
+              data: monthlyVals,
+              borderColor: '#10B981',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+              pointRadius: 2
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: txt, font: { size: 10 } }, grid: { display: false } },
+              y: { display: false }
+            }
+          }
+        });
+      }
+
+      // Doughnut by Type
+      const tMap = { FD: 0, RD: 0, PPF: 0 };
+      items.forEach(i => { tMap[i.type] = (tMap[i.type] || 0) + i.calc.currentValue; });
+      const ctx1 = document.getElementById('chart-type');
+      if (ctx1) {
+        state.charts.type = new Chart(ctx1, {
+          type: 'doughnut',
+          data: { labels: ['FD', 'RD', 'PPF'], datasets: [{ data: [tMap.FD, tMap.RD, tMap.PPF], backgroundColor: ['#6366F1', '#10B981', '#F59E0B'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: txt, font: { size: 11 }, boxWidth: 10 } } } }
+        });
+      }
+
+      // Bar by Bank
+      const bMap = {};
+      items.forEach(i => { bMap[i.bank] = (bMap[i.bank] || 0) + i.calc.currentValue; });
+      const bLabels = Object.keys(bMap);
+      const ctx2 = document.getElementById('chart-bank');
+      if (ctx2) {
+        state.charts.bank = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: bLabels.map(b => BANK_META[b]?.short || b),
+            datasets: [{ data: Object.values(bMap), backgroundColor: bLabels.map(b => BANK_META[b]?.hex || '#6366F1'), borderRadius: 8 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: txt, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: txt, font: { size: 10 }, callback: v => '₹' + (v / 100000).toFixed(1) + 'L' }, grid: { color: grid } }
+            }
+          }
+        });
+      }
+
+      // Principal vs Net Interest
+      const totalInt = items.reduce((s, i) => s + i.calc.netInterest, 0);
+      const ctx3 = document.getElementById('chart-split');
+      if (ctx3) {
+        state.charts.split = new Chart(ctx3, {
+          type: 'doughnut',
+          data: { labels: ['Principal', 'Net Interest'], datasets: [{ data: [totalInv, totalInt], backgroundColor: ['#3B82F6', '#10B981'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: txt, font: { size: 11 }, boxWidth: 10 } } } }
+        });
+      }
+    }
+
+    // =========================================================================
+    // VIEW: INVESTMENTS LIST (Circular Progress Rings & Instant Search)
+    // =========================================================================
+    function renderInvestmentsHTML() {
+      const q = (state.filters.search || '').toLowerCase();
+      const items = getAllComputed().filter(i => {
+        if (state.filters.listType !== 'All' && i.type !== state.filters.listType) return false;
+        if (state.filters.listStatus !== 'All' && i.status !== state.filters.listStatus) return false;
+        if (q && !(`${i.accountNumber} ${i.bank} ${i.nominee || ''} ${i.branchIfsc || ''} ${i.notes || ''}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-4 animate-fade">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold tracking-tight">Investments</h2>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Tap any card for statement, calculators & overrides</p>
+            </div>
+            <div class="flex items-center gap-1 bg-white dark:bg-surface p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
+              <button onclick="state.listMode='card'; renderView();" class="p-1.5 rounded-lg ${state.listMode === 'card' ? 'bg-indigo-600 text-white' : 'text-slate-400'}"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+              <button onclick="state.listMode='compact'; renderView();" class="p-1.5 rounded-lg ${state.listMode === 'compact' ? 'bg-indigo-600 text-white' : 'text-slate-400'}"><i data-lucide="list" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" placeholder="Search FD number, bank, nominee, IFSC, notes..." value="${state.filters.search}"
+                oninput="state.filters.search=this.value; renderView();"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-surface border border-slate-200 dark:border-zinc-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${['All', 'FD', 'RD', 'PPF'].map(t => `
+                <button onclick="state.filters.listType='${t}'; renderView();" class="px-3 py-1.5 rounded-full text-xs font-semibold ${state.filters.listType === t ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-surface border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'}">${t}</button>
+              `).join('')}
+              <span class="w-px h-4 bg-slate-200 dark:bg-zinc-800 mx-1"></span>
+              ${['All', 'Active', 'Matured', 'Closed'].map(s => `
+                <button onclick="state.filters.listStatus='${s}'; renderView();" class="px-3 py-1.5 rounded-full text-xs font-semibold ${state.filters.listStatus === s ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-surface border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'}">${s}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${items.length === 0 ? `
+            <div class="bg-white dark:bg-surface rounded-2xl p-10 text-center border border-slate-200 dark:border-zinc-800">
+              <p class="text-sm font-semibold text-slate-500">No investments match your filters.</p>
+            </div>
+          ` : state.listMode === 'card' ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${items.map(i => {
+                const bm = BANK_META[i.bank] || BANK_META['Other'];
+                const ringColor = i.type === 'PPF' ? '#F59E0B' : (i.type === 'RD' ? '#10B981' : '#6366F1');
+                return `
+                  <div onclick="openDetailModal('${i.id}')" class="cursor-pointer bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 hover:border-indigo-500/60 transition-all">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${bm.badge}">${bm.short}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-surface2">${i.type}</span>
+                        ${i.autoRenewal ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-500">Auto</span>` : ''}
+                        ${i.tdsApplicable ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-400">TDS</span>` : ''}
+                      </div>
+                      <span class="text-[11px] font-semibold ${i.status === 'Active' ? 'text-emerald-500' : 'text-zinc-400'}">● ${i.status}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-lg font-bold tabular-nums money">${fmtINR(i.calc.currentValue)}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums mt-0.5">
+                          <span class="font-semibold text-indigo-500">${i.calc.currentRate}% p.a.</span> • +<span class="text-emerald-500 font-semibold money">${fmtINR(i.calc.netInterest)}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 dark:text-zinc-500 truncate mt-1">
+                          A/C ${i.accountNumber} ${i.nominee ? `• ${i.nominee}` : ''}
+                        </div>
+                      </div>
+                      <div class="relative flex items-center justify-center shrink-0">
+                        ${circularProgressSVG(i.calc.progressPct, ringColor, 46)}
+                        <span class="absolute text-[10px] font-bold tabular-nums">${i.calc.progressPct}%</span>
+                      </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/70 flex justify-between text-[11px] tabular-nums">
+                      <span class="text-slate-400 dark:text-zinc-500">${i.calc.nextLabel}: <strong class="text-slate-700 dark:text-zinc-200">${fmtDate(i.calc.nextMaturityDate)}</strong></span>
+                      <span class="font-semibold text-amber-500">${i.type === 'PPF' ? `<span class="money">${fmtINR(i.calc.currentFYDeposits)}</span> / ₹1.5L` : `${i.calc.daysRemaining}d left`}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="bg-white dark:bg-surface rounded-2xl border border-slate-200 dark:border-zinc-800/80 divide-y divide-slate-100 dark:divide-zinc-800/70 overflow-hidden">
+              ${items.map(i => `
+                <div onclick="openDetailModal('${i.id}')" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-surface2/60 transition">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate">${BANK_META[i.bank]?.short || i.bank} ${i.type} <span class="text-xs font-normal text-slate-400">• ${i.accountNumber}</span></p>
+                    <p class="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">${i.calc.nextLabel}: ${fmtDate(i.calc.nextMaturityDate)} • ${i.calc.currentRate}%</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-sm font-bold tabular-nums money">${fmtINR(i.calc.currentValue)}</p>
+                    <p class="text-[11px] text-emerald-500 font-semibold tabular-nums money">+${fmtINR(i.calc.netInterest)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: FY TAX SUMMARY & TDS THRESHOLD RADAR
+    // =========================================================================
+    function renderTaxTDSHTML() {
+      const fyInfo = getCurrentFYInfo();
+      const threshold = state.settings.isSeniorCitizen ? 100000 : 50000;
+      const items = getAllComputed();
+
+      // Group FD/RD current FY interest by bank
+      const bankInterest = {};
+      let totalTaxableInterest = 0;
+      items.filter(i => i.type === 'FD' || i.type === 'RD').forEach(i => {
+        bankInterest[i.bank] = (bankInterest[i.bank] || 0) + (i.calc.currentFYInterest || 0);
+        totalTaxableInterest += (i.calc.currentFYInterest || 0);
+      });
+
+      const totalPPFFY = items.filter(i => i.type === 'PPF').reduce((s, i) => s + (i.calc.currentFYDeposits || 0), 0);
+
+      return `
+        <div class="space-y-5 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold tracking-tight">FY ${fyInfo.label} Tax & TDS Radar</h2>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Projected bank-wise TDS threshold & Sec 80C PPF tracker</p>
+            </div>
+            <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="download" class="w-4 h-4"></i> Export FY CSV
+            </button>
+          </div>
+
+          <!-- Top Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Taxable FD/RD Interest (FY ${fyInfo.label})</p>
+              <p class="text-2xl font-bold tabular-nums money mt-1">${fmtINR(totalTaxableInterest)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">For ITR-1 / ITR-2 "Income from Other Sources"</p>
+            </div>
+            <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+              <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">PPF Deposits (Sec 80C Limit)</p>
+              <p class="text-2xl font-bold tabular-nums money text-emerald-500 mt-1">${fmtINR(totalPPFFY)} <span class="text-xs font-normal text-slate-400">/ ₹1,50,000</span></p>
+              <div class="w-full h-2 bg-slate-100 dark:bg-surface2 rounded-full overflow-hidden mt-2">
+                <div class="h-full bg-emerald-500 rounded-full" style="width:${Math.min(100, (totalPPFFY / 150000) * 100)}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TDS Radar by Bank -->
+          <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">TDS Threshold Radar (Per Bank)</h3>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-400 tabular-nums">
+                Limit: ${fmtINR(threshold)} ${state.settings.isSeniorCitizen ? '(Senior)' : '(Regular)'}
+              </span>
+            </div>
+
+            ${Object.keys(bankInterest).length === 0 ? `<p class="text-xs text-slate-400">No FD/RD interest found for this FY.</p>` : `
+              <div class="space-y-4">
+                ${Object.entries(bankInterest).map(([bank, amt]) => {
+                  const pct = Math.min(100, Math.round((amt / threshold) * 100));
+                  const isOver = amt >= threshold;
+                  const isNear = !isOver && amt >= threshold * 0.75;
+                  const barColor = isOver ? 'bg-rose-500' : (isNear ? 'bg-amber-500' : 'bg-emerald-500');
+                  return `
+                    <div>
+                      <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-bold flex items-center gap-2">
+                          <span class="px-2 py-0.5 rounded-md text-[10px] border ${BANK_META[bank]?.badge || BANK_META['Other'].badge}">${bank}</span>
+                          ${isOver ? `<span class="text-rose-500 font-semibold text-[10px]">TDS LIKELY</span>` : (isNear ? `<span class="text-amber-500 font-semibold text-[10px]">NEAR LIMIT</span>` : '')}
+                        </span>
+                        <span class="font-bold tabular-nums money">${fmtINR(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+                      </div>
+                      <div class="w-full h-2.5 bg-slate-100 dark:bg-surface2 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full transition-all" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+            <p class="text-[11px] text-slate-400 dark:text-zinc-500">Note: Change Regular (₹50,000) vs Senior Citizen (₹1,00,000) threshold in Settings.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // DETAIL MODAL (Includes PPF What-If, FD Renewal Compare, Penalty Calc)
+    // =========================================================================
+    function openDetailModal(id, tab = 'statement') {
+      state.activeDetailId = id;
+      state.detailTab = tab;
+      const inv = getAllComputed().find(i => i.id === id);
+      if (!inv) return;
+      const bm = BANK_META[inv.bank] || BANK_META['Other'];
+
+      const bodyHTML = `
+        <div class="p-5 border-b border-slate-100 dark:border-zinc-800 flex items-start justify-between gap-3 shrink-0">
+          <div>
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${bm.badge}">${inv.bank}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-surface2">${inv.type}</span>
+              ${inv.tdsApplicable ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-400">TDS 10%</span>` : ''}
+            </div>
+            <h3 class="text-lg font-bold">A/C: ${inv.accountNumber}</h3>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Started ${fmtDate(inv.startDate)} • ${inv.holdingMode || 'Single'} • Nominee: ${inv.nominee || '—'} ${inv.branchIfsc ? `• IFSC: ${inv.branchIfsc}` : ''}</p>
+          </div>
+          <button onclick="closeDetailModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-surface2 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-5">
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2">
+              <p class="text-[10px] text-slate-500 dark:text-zinc-400 uppercase font-semibold">Total Invested</p>
+              <p class="text-sm font-bold tabular-nums money mt-0.5">${fmtINR(inv.calc.invested)}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2">
+              <p class="text-[10px] text-slate-500 dark:text-zinc-400 uppercase font-semibold">Gross Interest</p>
+              <p class="text-sm font-bold tabular-nums money mt-0.5">${fmtINR(inv.calc.grossInterest)}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-500/10">
+              <p class="text-[10px] text-rose-500 uppercase font-semibold">TDS Deducted</p>
+              <p class="text-sm font-bold text-rose-500 tabular-nums money mt-0.5">${fmtINR(inv.calc.tdsDeducted)}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-500/10">
+              <p class="text-[10px] text-emerald-500 uppercase font-semibold">Net Interest</p>
+              <p class="text-sm font-bold text-emerald-500 tabular-nums money mt-0.5">${fmtINR(inv.calc.netInterest)}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-500/15">
+              <p class="text-[10px] text-indigo-400 uppercase font-semibold">Current Value</p>
+              <p class="text-sm font-bold text-indigo-400 tabular-nums money mt-0.5">${fmtINR(inv.calc.currentValue)}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2">
+              <p class="text-[10px] text-slate-500 dark:text-zinc-400 uppercase font-semibold">${inv.calc.nextLabel}</p>
+              <p class="text-sm font-bold tabular-nums mt-0.5">${fmtDate(inv.calc.nextMaturityDate)}</p>
+            </div>
+          </div>
+
+          ${inv.type === 'PPF' ? `
+            <div class="px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+              <span>5th-of-Month Rule Active • Compounded Annually on March 31 • Tax-Free (EEE)</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-surface2 border border-slate-200/70 dark:border-zinc-800/70">
+                <p class="text-[10px] text-slate-500 uppercase font-semibold">Maturity Date (15 FY${inv.calc.extensionBlocks > 0 ? ` + ${inv.calc.extensionBlocks * 5}y` : ''})</p>
+                <p class="text-base font-bold tabular-nums mt-0.5">${fmtDate(inv.calc.maturityDate)}</p>
+                <p class="text-[11px] text-indigo-500 font-semibold mt-0.5">${inv.calc.maturityCountdown} • Opened FY ${inv.calc.openingFYLabel}</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-surface2 border border-slate-200/70 dark:border-zinc-800/70">
+                <p class="text-[10px] text-slate-500 uppercase font-semibold">Projected Maturity Value</p>
+                <p class="text-base font-bold tabular-nums money text-emerald-500 mt-0.5">${fmtINR(inv.calc.projectedMaturityValue)}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">At ${inv.calc.currentRate}% p.a.</p>
+              </div>
+              <div class="p-3 rounded-xl border ${inv.calc.loanEligible ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-slate-50 dark:bg-surface2 border-slate-200/70 dark:border-zinc-800/70'} flex items-center justify-between">
+                <div><p class="text-[10px] uppercase font-semibold text-slate-500">Loan Eligibility</p><p class="text-xs font-bold mt-0.5">${inv.calc.loanStatus}</p></div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${inv.calc.loanEligible ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-zinc-700 text-slate-500'}">${inv.calc.loanEligible ? 'OPEN' : 'LOCKED'}</span>
+              </div>
+              <div class="p-3 rounded-xl border ${inv.calc.withdrawalEligible ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-slate-50 dark:bg-surface2 border-slate-200/70 dark:border-zinc-800/70'} flex items-center justify-between">
+                <div><p class="text-[10px] uppercase font-semibold text-slate-500">Partial Withdrawal</p><p class="text-xs font-bold mt-0.5">${inv.calc.withdrawalStatus}</p></div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${inv.calc.withdrawalEligible ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-zinc-700 text-slate-500'}">${inv.calc.withdrawalEligible ? 'OPEN' : 'LOCKED'}</span>
+              </div>
+            </div>
+
+            <!-- PPF 5th-of-Month What-If Estimator -->
+            <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
+              <p class="text-xs font-bold text-indigo-400">5th-of-Month "What-If" Estimator</p>
+              <div class="flex items-center gap-2">
+                <input type="number" id="ppf-whatif-amt" value="25000" min="500" step="500" oninput="updatePPFWhatIf(${inv.calc.currentRate}, ${inv.calc.daysToMaturity / 365})"
+                  class="touch-control flex-1 px-3 py-2 rounded-xl border border-indigo-500/30 bg-white dark:bg-surface text-sm tabular-nums outline-none">
+                <span class="text-xs text-slate-500">₹ deposit</span>
+              </div>
+              <p id="ppf-whatif-result" class="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed"></p>
+            </div>
+
+            <!-- PPF Limit Bar -->
+            <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold text-amber-500">FY ${inv.calc.currentFYLabel} Limit</span>
+                <span class="font-bold tabular-nums money">${fmtINR(inv.calc.currentFYDeposits)} / ₹1,50,000</span>
+              </div>
+              <div class="w-full h-2 bg-black/15 dark:bg-black/30 rounded-full overflow-hidden">
+                <div class="h-full bg-amber-500 rounded-full" style="width:${Math.min(100, (inv.calc.currentFYDeposits / 150000) * 100)}%"></div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 border-b border-slate-200 dark:border-zinc-800 pb-2.5">
+              <button onclick="openDetailModal('${inv.id}', 'statement')" class="touch-control px-4 py-2 rounded-xl text-xs font-semibold ${state.detailTab === 'statement' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-surface2'}">FY Statement</button>
+              <button onclick="openDetailModal('${inv.id}', 'deposits')" class="touch-control px-4 py-2 rounded-xl text-xs font-semibold ${state.detailTab === 'deposits' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-surface2'}">Voluntary Deposits (${(inv.deposits || []).length})</button>
+            </div>
+          ` : ''}
+
+          ${inv.type === 'FD' ? `
+            <!-- FD Renewal Rate Comparison & Premature Withdrawal Calculator -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface2 border border-slate-200 dark:border-zinc-800 space-y-2">
+                <p class="text-xs font-bold text-indigo-400">Renewal Rate Comparison</p>
+                <div class="flex items-center gap-2">
+                  <input type="number" step="0.05" id="fd-comp-rate" value="${(inv.calc.currentRate + 0.5).toFixed(2)}" oninput="updateFDRenewalCompare(${inv.calc.currentValue}, ${inv.calc.currentRate}, ${inv.tenureDays}, ${inv.tdsApplicable})"
+                    class="touch-control w-24 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-surface text-sm tabular-nums outline-none">
+                  <span class="text-xs text-slate-500">% competitor vs ${inv.calc.currentRate}% current</span>
+                </div>
+                <p id="fd-comp-result" class="text-xs font-medium text-emerald-500"></p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface2 border border-slate-200 dark:border-zinc-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-bold text-rose-400">Premature Withdrawal Est.</p>
+                  <select id="fd-pen-rate" onchange="updateFDPenalty(${inv.calc.currentPrincipal}, ${inv.calc.currentRate}, ${inv.calc.currentCycleElapsedDays || 0})" class="text-[11px] rounded-lg px-2 py-1 bg-white dark:bg-surface border border-slate-200 dark:border-zinc-700">
+                    <option value="0.5">0.5% penalty</option>
+                    <option value="1.0" selected>1.0% penalty</option>
+                  </select>
+                </div>
+                <p id="fd-pen-result" class="text-xs font-medium text-slate-600 dark:text-zinc-300"></p>
+              </div>
+            </div>
+          ` : ''}
+
+          ${inv.type === 'PPF' && state.detailTab === 'deposits' ? renderPPFDepositsTab(inv) : renderStatementTable(inv)}
+          ${inv.notes ? `<div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2 text-xs text-slate-600 dark:text-zinc-300"><strong>Notes:</strong> ${inv.notes}</div>` : ''}
+        </div>
+
+        <div class="p-4 border-t border-slate-100 dark:border-zinc-800 bg-slate-50 dark:bg-oled/50 flex flex-wrap gap-2 justify-between shrink-0">
+          <div class="flex gap-2">
+            <button onclick="closeDetailModal(); openInvestmentModal('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Edit</button>
+            ${inv.type === 'PPF' ? `<button onclick="openPpfDepositModal('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Add Deposit</button>` : ''}
+          </div>
+          <button onclick="confirmDeleteInv('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-semibold">Delete</button>
+        </div>
+      `;
+
+      document.getElementById('detail-modal-content').innerHTML = bodyHTML;
+      document.getElementById('detail-modal').classList.remove('hidden');
+
+      if (inv.type === 'PPF') updatePPFWhatIf(inv.calc.currentRate, inv.calc.daysToMaturity / 365);
+      if (inv.type === 'FD') {
+        updateFDRenewalCompare(inv.calc.currentValue, inv.calc.currentRate, inv.tenureDays, inv.tdsApplicable);
+        updateFDPenalty(inv.calc.currentPrincipal, inv.calc.currentRate, inv.calc.currentCycleElapsedDays || 0);
+      }
+
+      applyPrivacyMode();
+      lucide.createIcons();
+    }
+
+    function updatePPFWhatIf(rate, yearsLeft) {
+      const amt = Number(document.getElementById('ppf-whatif-amt')?.value || 0);
+      const oneMonthInt = amt * (rate / 100) / 12;
+      const extraAtMaturity = oneMonthInt * Math.pow(1 + rate / 100, Math.max(0, yearsLeft));
+      const el = document.getElementById('ppf-whatif-result');
+      if (el) {
+        el.innerHTML = `Depositing <strong class="money">${fmtINR(amt)}</strong> on/before the <strong>5th</strong> earns <strong class="text-emerald-500 money">+${fmtINR(extraAtMaturity)}</strong> more at maturity (${yearsLeft.toFixed(1)} yrs compounded) than after the 5th.`;
+      }
+    }
+
+    function updateFDRenewalCompare(principal, currRate, days, tdsApp) {
+      const compRate = Number(document.getElementById('fd-comp-rate')?.value || 0);
+      const t = days / 365;
+      const currInt = principal * (Math.pow(1 + (currRate / 100) / 4, 4 * t) - 1) * (tdsApp ? 0.9 : 1);
+      const compInt = principal * (Math.pow(1 + (compRate / 100) / 4, 4 * t) - 1) * (tdsApp ? 0.9 : 1);
+      const diff = compInt - currInt;
+      const el = document.getElementById('fd-comp-result');
+      if (el) {
+        el.innerHTML = `Net difference over ${days}d: <strong class="money ${diff >= 0 ? 'text-emerald-500' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${fmtINR(diff)}</strong> (${compRate}% vs ${currRate}%)`;
+      }
+    }
+
+    function updateFDPenalty(principal, currRate, elapsedDays) {
+      const pen = Number(document.getElementById('fd-pen-rate')?.value || 1);
+      const effRate = Math.max(0, currRate - pen);
+      const estInt = principal * (effRate / 100) * (elapsedDays / 365);
+      const el = document.getElementById('fd-pen-result');
+      if (el) {
+        el.innerHTML = `If broken today (${elapsedDays}d at ${effRate.toFixed(2)}%): est. payout <strong class="money">${fmtINR(principal + estInt)}</strong> (<span class="money">+${fmtINR(estInt)}</span> int.)`;
+      }
+    }
+
+    function renderStatementTable(inv) {
+      if (inv.type === 'FD') {
+        return `
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800">
+            <table class="w-full text-left text-xs tabular-nums">
+              <thead class="bg-slate-50 dark:bg-surface2 text-slate-500 dark:text-zinc-400">
+                <tr><th class="p-2.5">#</th><th class="p-2.5">Period</th><th class="p-2.5">Opening</th><th class="p-2.5">Rate</th><th class="p-2.5">Gross</th><th class="p-2.5">TDS</th><th class="p-2.5">Net</th><th class="p-2.5">Closing</th><th class="p-2.5">Edit</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-zinc-800/70">
+                ${inv.calc.schedule.map(r => `
+                  <tr>
+                    <td class="p-2.5 font-bold">${r.cycle}</td>
+                    <td class="p-2.5 whitespace-nowrap">${fmtDate(r.startDate)} → ${fmtDate(r.endDate)}<div class="text-[10px] text-emerald-500 font-semibold">${r.status}</div></td>
+                    <td class="p-2.5 money">${fmtINR(r.opening)}</td>
+                    <td class="p-2.5 ${r.hasOverride ? 'text-amber-400 font-bold' : ''}">${r.rate}%${r.hasOverride ? '*' : ''}</td>
+                    <td class="p-2.5 money">${fmtINR(r.grossInterest)}</td>
+                    <td class="p-2.5 text-rose-400 money">${fmtINR(r.tds)}</td>
+                    <td class="p-2.5 text-emerald-500 font-semibold money">${fmtINR(r.netInterest)}</td>
+                    <td class="p-2.5 font-bold money">${fmtINR(r.closing)}</td>
+                    <td class="p-2.5"><button onclick="openTenureModal('${inv.id}', ${r.cycle}, ${r.rate})" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 font-semibold">Edit</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      if (inv.type === 'RD') {
+        return `
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800">
+            <table class="w-full text-left text-xs tabular-nums">
+              <thead class="bg-slate-50 dark:bg-surface2 text-slate-500 dark:text-zinc-400">
+                <tr><th class="p-2.5">Quarter</th><th class="p-2.5">Opening</th><th class="p-2.5">Deposits</th><th class="p-2.5">Gross</th><th class="p-2.5">TDS</th><th class="p-2.5">Net</th><th class="p-2.5">Closing</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-zinc-800/70">
+                ${inv.calc.schedule.map(r => `
+                  <tr>
+                    <td class="p-2.5 font-semibold whitespace-nowrap">${r.label}<div class="text-[10px] text-emerald-500">${r.status}</div></td>
+                    <td class="p-2.5 money">${fmtINR(r.opening)}</td>
+                    <td class="p-2.5 money">${fmtINR(r.deposits)}</td>
+                    <td class="p-2.5 money">${fmtINR(r.grossInterest)}</td>
+                    <td class="p-2.5 text-rose-400 money">${fmtINR(r.tds)}</td>
+                    <td class="p-2.5 text-emerald-500 font-semibold money">${fmtINR(r.netInterest)}</td>
+                    <td class="p-2.5 font-bold money">${fmtINR(r.closing)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      return `
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-zinc-800">
+          <table class="w-full text-left text-xs tabular-nums">
+            <thead class="bg-slate-50 dark:bg-surface2 text-slate-500 dark:text-zinc-400">
+              <tr><th class="p-2.5">FY</th><th class="p-2.5">Opening</th><th class="p-2.5">Deposits</th><th class="p-2.5">Rate</th><th class="p-2.5">Interest</th><th class="p-2.5">Closing</th><th class="p-2.5">Edit</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-zinc-800/70">
+              ${inv.calc.schedule.map(r => `
+                <tr>
+                  <td class="p-2.5 font-bold whitespace-nowrap">${r.fy}<div class="text-[10px] text-emerald-500">${r.status}</div></td>
+                  <td class="p-2.5 money">${fmtINR(r.opening)}</td>
+                  <td class="p-2.5 money">${fmtINR(r.deposits)}</td>
+                  <td class="p-2.5 ${r.hasOverride ? 'text-amber-400 font-bold' : ''}">${r.rate}%${r.hasOverride ? '*' : ''}</td>
+                  <td class="p-2.5 text-emerald-500 font-semibold money">${fmtINR(r.netInterest)}</td>
+                  <td class="p-2.5 font-bold money">${fmtINR(r.closing)}</td>
+                  <td class="p-2.5"><button onclick="openPpfRateModal('${inv.id}', '${r.fy}', ${r.rate})" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 font-semibold">Edit</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPPFDepositsTab(inv) {
+      const deps = [...(inv.deposits || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+      return `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Voluntary Deposit Ledger</h4>
+            <button onclick="openPpfDepositModal('${inv.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">+ Add Deposit</button>
+          </div>
+          <div class="rounded-xl border border-slate-200 dark:border-zinc-800 divide-y divide-slate-100 dark:divide-zinc-800/70 overflow-hidden">
+            ${deps.map(d => {
+              const earns = parseDate(d.date).getDate() <= 5;
+              return `
+                <div class="p-3 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <p class="font-bold tabular-nums money">${fmtINR(d.amount)} <span class="font-normal text-slate-400">• ${fmtDate(d.date)}</span></p>
+                    <p class="text-[11px] text-slate-500">${d.note || 'Voluntary deposit'} • <span class="${earns ? 'text-emerald-500' : 'text-amber-400'}">${earns ? 'Same month' : 'Next month'}</span></p>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button onclick="openPpfDepositModal('${inv.id}', '${d.id}')" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 font-semibold">Edit</button>
+                    <button onclick="deletePpfDeposit('${inv.id}', '${d.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-semibold">Del</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      state.activeDetailId = null;
+    }
+
+    // Modal handlers
+    function openTenureModal(invId, cycle, rate) {
+      const ov = state.investments.find(i => i.id === invId)?.tenureOverrides?.[cycle] || {};
+      document.getElementById('ov-inv-id').value = invId;
+      document.getElementById('ov-cycle').value = cycle;
+      document.getElementById('ov-rate').value = ov.rate !== undefined ? ov.rate : rate;
+      document.getElementById('ov-gross-interest').value = ov.grossInterest !== undefined ? ov.grossInterest : '';
+      document.getElementById('ov-payout').value = ov.payout !== undefined ? ov.payout : '';
+      document.getElementById('tenure-modal-sub').textContent = `Override Cycle #${cycle}`;
+      document.getElementById('tenure-modal').classList.remove('hidden');
+    }
+    const closeTenureModal = () => document.getElementById('tenure-modal').classList.add('hidden');
+
+    document.getElementById('tenure-override-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('ov-inv-id').value;
+      const cycle = document.getElementById('ov-cycle').value;
+      const inv = state.investments.find(i => i.id === id);
+      if (inv) {
+        if (!inv.tenureOverrides) inv.tenureOverrides = {};
+        const entry = {};
+        if (document.getElementById('ov-rate').value !== '') entry.rate = Number(document.getElementById('ov-rate').value);
+        if (document.getElementById('ov-gross-interest').value !== '') entry.grossInterest = Number(document.getElementById('ov-gross-interest').value);
+        if (document.getElementById('ov-payout').value !== '') entry.payout = Number(document.getElementById('ov-payout').value);
+        inv.tenureOverrides[cycle] = entry;
+        saveData(); closeTenureModal(); openDetailModal(id); renderView(); showToast('Cycle updated');
+      }
+    });
+
+    function clearTenureOverride() {
+      const id = document.getElementById('ov-inv-id').value;
+      const cycle = document.getElementById('ov-cycle').value;
+      const inv = state.investments.find(i => i.id === id);
+      if (inv?.tenureOverrides?.[cycle]) {
+        delete inv.tenureOverrides[cycle];
+        saveData(); closeTenureModal(); openDetailModal(id); renderView(); showToast('Cycle reset');
+      }
+    }
+
+    function openPpfDepositModal(invId, depId = '') {
+      const existing = depId ? (state.investments.find(i => i.id === invId)?.deposits || []).find(d => d.id === depId) : null;
+      document.getElementById('ppf-dep-title').textContent = existing ? 'Edit PPF Deposit' : 'Add PPF Deposit';
+      document.getElementById('ppf-dep-inv-id').value = invId;
+      document.getElementById('ppf-dep-id').value = depId;
+      document.getElementById('ppf-dep-date').value = existing ? existing.date : new Date().toISOString().split('T')[0];
+      document.getElementById('ppf-dep-amount').value = existing ? existing.amount : '';
+      document.getElementById('ppf-dep-note').value = existing ? (existing.note || '') : '';
+      document.getElementById('ppf-deposit-modal').classList.remove('hidden');
+    }
+    const closePpfDepositModal = () => document.getElementById('ppf-deposit-modal').classList.add('hidden');
+
+    document.getElementById('ppf-deposit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const invId = document.getElementById('ppf-dep-inv-id').value;
+      const depId = document.getElementById('ppf-dep-id').value;
+      const inv = state.investments.find(i => i.id === invId);
+      if (!inv) return;
+      if (!inv.deposits) inv.deposits = [];
+      const payload = { id: depId || 'dep-' + Date.now(), date: document.getElementById('ppf-dep-date').value, amount: Number(document.getElementById('ppf-dep-amount').value), note: document.getElementById('ppf-dep-note').value.trim() };
+      if (depId) {
+        const idx = inv.deposits.findIndex(d => d.id === depId);
+        if (idx > -1) inv.deposits[idx] = payload;
+      } else inv.deposits.push(payload);
+      saveData(); closePpfDepositModal(); openDetailModal(invId, 'deposits'); renderView(); showToast('Deposit saved');
+    });
+
+    function deletePpfDeposit(invId, depId) {
+      openConfirm('Delete Deposit', 'Remove this voluntary PPF deposit?', () => {
+        const inv = state.investments.find(i => i.id === invId);
+        if (inv?.deposits) { inv.deposits = inv.deposits.filter(d => d.id !== depId); saveData(); openDetailModal(invId, 'deposits'); renderView(); showToast('Deposit removed', 'info'); }
+      });
+    }
+
+    function openPpfRateModal(invId, fy, rate) {
+      document.getElementById('ppf-rate-inv-id').value = invId;
+      document.getElementById('ppf-rate-fy').value = fy;
+      document.getElementById('ppf-rate-val').value = rate;
+      document.getElementById('ppf-rate-sub').textContent = `Financial Year ${fy}`;
+      document.getElementById('ppf-rate-modal').classList.remove('hidden');
+    }
+    const closePpfRateModal = () => document.getElementById('ppf-rate-modal').classList.add('hidden');
+
+    document.getElementById('ppf-rate-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const invId = document.getElementById('ppf-rate-inv-id').value;
+      const fy = document.getElementById('ppf-rate-fy').value;
+      const inv = state.investments.find(i => i.id === invId);
+      if (inv) {
+        if (!inv.fyRateOverrides) inv.fyRateOverrides = {};
+        inv.fyRateOverrides[fy] = Number(document.getElementById('ppf-rate-val').value);
+        saveData(); closePpfRateModal(); openDetailModal(invId, 'statement'); renderView(); showToast('FY rate updated');
+      }
+    });
+
+    function clearPpfRateOverride() {
+      const invId = document.getElementById('ppf-rate-inv-id').value;
+      const fy = document.getElementById('ppf-rate-fy').value;
+      const inv = state.investments.find(i => i.id === invId);
+      if (inv?.fyRateOverrides?.[fy] !== undefined) {
+        delete inv.fyRateOverrides[fy];
+        saveData(); closePpfRateModal(); openDetailModal(invId, 'statement'); renderView(); showToast('FY rate reset');
+      }
+    }
+
+    function confirmDeleteInv(id) {
+      openConfirm('Delete Investment', 'Permanently delete this investment and all its statements?', () => {
+        state.investments = state.investments.filter(i => i.id !== id);
+        saveData(); closeDetailModal(); renderView(); showToast('Investment deleted', 'info');
+      });
+    }
+
+    // =========================================================================
+    // ADD / EDIT INVESTMENT MODAL (with Branch/IFSC & Holding Mode)
+    // =========================================================================
+    function openInvestmentModal(editId = null) {
+      const existing = editId ? state.investments.find(i => i.id === editId) : null;
+      document.getElementById('inv-modal-title').textContent = existing ? 'Edit Investment' : 'Add Investment';
+      const v = existing || {
+        type: 'FD', bank: 'ICICI Bank', accountNumber: '', principal: '', monthlyInstallment: '',
+        openingBalance: 0, startDate: new Date().toISOString().split('T')[0], interestRate: 7.1,
+        tenureDays: 365, tenureMonths: 36, payoutMode: 'Cumulative (On Maturity)', compounding: 'Quarterly',
+        autoRenewal: true, tdsApplicable: false, status: 'Active', nominee: '', branchIfsc: '', holdingMode: 'Single', notes: '', ppfExtensionBlocks: 0
+      };
+
+      document.getElementById('inv-modal-body').innerHTML = `
+        <form id="inv-form" class="space-y-4">
+          <input type="hidden" id="form-edit-id" value="${editId || ''}">
+          <div class="grid grid-cols-3 gap-2">
+            ${['FD', 'RD', 'PPF'].map(t => `
+              <label class="cursor-pointer"><input type="radio" name="type" value="${t}" ${v.type === t ? 'checked' : ''} class="peer hidden" onchange="renderDynamicFormFields(this.value)">
+              <div class="text-center py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">${t}</div></label>
+            `).join('')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Bank</label><select name="bank" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${BANKS.map(b => `<option value="${b}" ${v.bank === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold mb-1">Account / FD Number</label><input type="text" name="accountNumber" required value="${v.accountNumber}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Start / Opening Date</label><input type="date" name="startDate" required value="${v.startDate}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Interest Rate (% p.a.)</label><input type="number" step="0.01" name="interestRate" required value="${v.interestRate}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+          </div>
+          <div id="dynamic-type-fields" class="space-y-3.5"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-xs font-semibold mb-1">Status</label><select name="status" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Active', 'Matured', 'Closed'].map(s => `<option value="${s}" ${v.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold mb-1">Holding Mode</label><select name="holdingMode" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Single', 'Either or Survivor', 'Joint'].map(h => `<option value="${h}" ${(v.holdingMode || 'Single') === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold mb-1">Branch / IFSC</label><input type="text" name="branchIfsc" value="${v.branchIfsc || ''}" placeholder="Optional" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Nominee</label><input type="text" name="nominee" value="${v.nominee || ''}" placeholder="Optional" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Notes</label><input type="text" name="notes" value="${v.notes || ''}" placeholder="Optional" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+          </div>
+          <button type="submit" class="touch-control w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md">${existing ? 'Save Changes' : 'Add Investment'}</button>
+        </form>
+      `;
+      window._editingVals = v;
+      renderDynamicFormFields(v.type);
+      document.getElementById('inv-form').addEventListener('submit', handleInvestmentSubmit);
+      document.getElementById('inv-modal').classList.remove('hidden');
+    }
+
+    function renderDynamicFormFields(type) {
+      const v = window._editingVals || {};
+      const box = document.getElementById('dynamic-type-fields');
+      if (type === 'FD') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Principal Amount (₹)</label><input type="number" step="0.01" name="principal" required value="${v.principal || ''}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Tenure (Days)</label><input type="number" id="fd-tenure-days" name="tenureDays" required value="${v.tenureDays || 365}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Interest Payout Mode</label><select name="payoutMode" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Cumulative (On Maturity)', 'Monthly Payout', 'Quarterly Payout'].map(m => `<option value="${m}" ${v.payoutMode === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold mb-1">Compounding Frequency</label><select name="compounding" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Quarterly', 'Simple Interest', 'Monthly', 'Half-Yearly', 'Yearly'].map(c => `<option value="${c}" ${(v.compounding || 'Quarterly') === c ? 'selected' : ''}>${c}${c === 'Quarterly' ? ' (Standard)' : ''}</option>`).join('')}</select></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-zinc-700 cursor-pointer"><span class="text-xs font-semibold">Auto Renewal</span><input type="checkbox" name="autoRenewal" ${v.autoRenewal ? 'checked' : ''} class="w-4 h-4 accent-indigo-600"></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-zinc-700 cursor-pointer"><div><span class="text-xs font-semibold block">TDS (10%)</span></div><input type="checkbox" name="tdsApplicable" ${v.tdsApplicable ? 'checked' : ''} class="w-4 h-4 accent-rose-500"></label>
+          </div>
+        `;
+      } else if (type === 'RD') {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Monthly Installment (₹)</label><input type="number" step="0.01" name="monthlyInstallment" required value="${v.monthlyInstallment || ''}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Tenure (Months)</label><input type="number" name="tenureMonths" required value="${v.tenureMonths || 36}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+          </div>
+          <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-zinc-700 cursor-pointer"><span class="text-xs font-semibold">TDS Applicable (10%)</span><input type="checkbox" name="tdsApplicable" ${v.tdsApplicable ? 'checked' : ''} class="w-4 h-4 accent-rose-500"></label>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Initial Opening Balance (₹)</label><input type="number" step="0.01" name="openingBalance" value="${v.openingBalance || 0}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">5-Year Extension Blocks</label><select name="ppfExtensionBlocks" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${[0,1,2,3].map(b => `<option value="${b}" ${Number(v.ppfExtensionBlocks || 0) === b ? 'selected' : ''}>${b === 0 ? 'None (15 FY)' : `+${b} block (${15 + b * 5} FY)`}</option>`).join('')}</select></div>
+          </div>
+        `;
+      }
+    }
+
+    function handleInvestmentSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const editId = document.getElementById('form-edit-id').value;
+      const existing = editId ? state.investments.find(i => i.id === editId) : null;
+      const type = fd.get('type');
+      const obj = {
+        id: editId || `${type.toLowerCase()}-${Date.now()}`, type, bank: fd.get('bank'),
+        accountNumber: fd.get('accountNumber').trim(), startDate: fd.get('startDate'),
+        interestRate: Number(fd.get('interestRate')), status: fd.get('status'),
+        holdingMode: fd.get('holdingMode'), branchIfsc: fd.get('branchIfsc').trim(),
+        nominee: fd.get('nominee').trim(), notes: fd.get('notes').trim()
+      };
+      if (type === 'FD') {
+        obj.principal = Number(fd.get('principal')); obj.tenureDays = Number(fd.get('tenureDays'));
+        obj.payoutMode = fd.get('payoutMode'); obj.compounding = fd.get('compounding');
+        obj.autoRenewal = !!fd.get('autoRenewal'); obj.tdsApplicable = !!fd.get('tdsApplicable');
+        obj.tenureOverrides = existing?.tenureOverrides || {};
+      } else if (type === 'RD') {
+        obj.monthlyInstallment = Number(fd.get('monthlyInstallment')); obj.tenureMonths = Number(fd.get('tenureMonths'));
+        obj.compounding = 'Quarterly'; obj.tdsApplicable = !!fd.get('tdsApplicable');
+      } else {
+        obj.openingBalance = Number(fd.get('openingBalance') || 0); obj.ppfExtensionBlocks = Number(fd.get('ppfExtensionBlocks') || 0);
+        obj.deposits = existing?.deposits || []; obj.fyRateOverrides = existing?.fyRateOverrides || {};
+      }
+      if (editId) {
+        const idx = state.investments.findIndex(i => i.id === editId);
+        if (idx > -1) state.investments[idx] = obj;
+        showToast('Investment updated');
+      } else {
+        state.investments.unshift(obj);
+        showToast('Investment added');
+      }
+      saveData(); closeInvestmentModal(); renderView();
+    }
+    const closeInvestmentModal = () => document.getElementById('inv-modal').classList.add('hidden');
+
+    // =========================================================================
+    // VIEW: CALENDAR
+    // =========================================================================
+    function renderCalendarHTML() {
+      const items = getAllComputed().filter(i => i.status === 'Active');
+      const grouped = {};
+      items.sort((a, b) => a.calc.nextMaturityDate - b.calc.nextMaturityDate).forEach(i => {
+        const key = i.calc.nextMaturityDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(i);
+      });
+      return `
+        <div class="space-y-5 animate-fade">
+          <div><h2 class="text-xl md:text-2xl font-bold tracking-tight">Maturity Calendar</h2><p class="text-xs text-slate-500">FD/RD maturities, auto-renewals & PPF March 31 credits</p></div>
+          ${Object.entries(grouped).map(([month, list]) => `
+            <div class="space-y-2">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${month}</h3>
+              ${list.map(i => `
+                <div onclick="openDetailModal('${i.id}')" class="cursor-pointer bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-surface2 flex flex-col items-center justify-center shrink-0"><span class="text-sm font-bold leading-none tabular-nums">${i.calc.nextMaturityDate.getDate()}</span><span class="text-[9px] uppercase text-slate-500 mt-0.5">${i.calc.nextMaturityDate.toLocaleDateString('en-IN', { month: 'short' })}</span></div>
+                    <div class="min-w-0"><p class="text-sm font-bold truncate">${i.bank} • ${i.type}</p><p class="text-[11px] text-slate-500">${i.calc.nextLabel} • ${i.calc.daysRemaining}d</p></div>
+                  </div>
+                  <div class="text-right shrink-0"><p class="text-sm font-bold tabular-nums money">${fmtINR(i.calc.currentValue)}</p><p class="text-[10px] font-semibold text-emerald-500">${i.calc.currentRate}%</p></div>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: SETTINGS (Backup Age Indicator, Senior Citizen TDS, CSV Export)
+    // =========================================================================
+    function renderSettingsHTML() {
+      const lastB = state.settings.lastBackupDate;
+      let backupText = 'Never';
+      let isStale = true;
+      if (lastB) {
+        const days = Math.max(0, diffDays(parseDate(lastB.split('T')[0]), todayDate()));
+        backupText = days === 0 ? 'Today' : `${days} day(s) ago`;
+        isStale = days > 30;
+      }
+
+      return `
+        <div class="max-w-xl space-y-5 animate-fade">
+          <div><h2 class="text-xl md:text-2xl font-bold tracking-tight">Settings & Backup</h2><p class="text-xs text-slate-500">Tax thresholds, backup health & data exports</p></div>
+          <div class="bg-white dark:bg-surface rounded-2xl border border-slate-200 dark:border-zinc-800/80 divide-y divide-slate-100 dark:divide-zinc-800/70 overflow-hidden">
+            <label class="p-4 flex items-center justify-between gap-3 cursor-pointer">
+              <div><p class="text-sm font-semibold">Senior Citizen TDS Threshold</p><p class="text-xs text-slate-500">Switch TDS Radar limit from ₹50,000 to ₹1,00,000</p></div>
+              <input type="checkbox" ${state.settings.isSeniorCitizen ? 'checked' : ''} onchange="state.settings.isSeniorCitizen=this.checked; saveSettings(); showToast('TDS threshold updated');" class="w-5 h-5 accent-indigo-600">
+            </label>
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold flex items-center gap-2">Export JSON Backup ${isStale ? '<span class="w-2.5 h-2.5 rounded-full bg-amber-500" title="Backup overdue"></span>' : ''}</p>
+                <p class="text-xs text-slate-500">Last backed up: <strong>${backupText}</strong></p>
+              </div>
+              <button onclick="exportBackup()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shrink-0">Export JSON</button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div><p class="text-sm font-semibold">Export FY Interest Statement (CSV)</p><p class="text-xs text-slate-500">Accountant-friendly spreadsheet for ITR filing</p></div>
+              <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold shrink-0">Export CSV</button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div><p class="text-sm font-semibold">Import JSON Backup</p><p class="text-xs text-slate-500">Restore from a previously saved backup</p></div>
+              <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-100 dark:bg-surface2 text-xs font-semibold shrink-0">Import<input type="file" accept=".json" class="hidden" onchange="importBackup(event)"></label>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div><p class="text-sm font-semibold text-amber-500">Reset Sample Data</p><p class="text-xs text-slate-500">Restore default ICICI, SBI, Indian Bank & Canara samples</p></div>
+              <button onclick="resetSampleData()" class="px-4 py-2 rounded-xl bg-amber-500/15 text-amber-400 text-xs font-semibold shrink-0">Reset</button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div><p class="text-sm font-semibold text-rose-500">Clear All Data</p><p class="text-xs text-slate-500">Delete every investment from this browser</p></div>
+              <button onclick="clearAllData()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-semibold shrink-0">Clear All</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state.investments, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `wealthvault-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      state.settings.lastBackupDate = new Date().toISOString();
+      saveSettings();
+      if (state.activeView === 'settings') renderView();
+      showToast('JSON backup exported');
+    }
+
+    function exportCSV() {
+      const fy = getCurrentFYInfo().label;
+      const rows = [['Type', 'Bank', 'Account No', 'Nominee', 'Rate (%)', 'Invested (INR)', 'Current Value (INR)', 'Gross Interest Total', 'TDS Total', 'Net Interest Total', `FY ${fy} Est. Interest/PPF Dep`]];
+      getAllComputed().forEach(i => {
+        rows.push([
+          i.type, i.bank, i.accountNumber, i.nominee || '', i.calc.currentRate,
+          Math.round(i.calc.invested), Math.round(i.calc.currentValue),
+          Math.round(i.calc.grossInterest), Math.round(i.calc.tdsDeducted), Math.round(i.calc.netInterest),
+          Math.round(i.type === 'PPF' ? i.calc.currentFYDeposits : i.calc.currentFYInterest)
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `wealthvault-FY-${fy}-statement.csv`;
+      a.click();
+      showToast('FY CSV statement exported');
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) { state.investments = parsed; saveData(); renderView(); showToast('Backup restored'); }
+          else showToast('Invalid backup file', 'error');
+        } catch (err) { showToast('Could not parse JSON', 'error'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetSampleData() {
+      openConfirm('Reset Sample Data', 'Replace current portfolio with default samples?', () => {
+        state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA)); saveData(); renderView(); showToast('Sample data restored');
+      });
+    }
+
+    function clearAllData() {
+      openConfirm('Clear All Data', 'Remove all investments from localStorage?', () => {
+        state.investments = []; saveData(); renderView(); showToast('All data cleared', 'info');
+      });
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    document.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.nav)));
+    initTheme();
+    loadData();
+    navigateTo('dashboard');
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
