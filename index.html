@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>WealthVault • Complete Indian Investment & Vault Tracker</title>
+  <!-- PWA Manifest & iOS/Android Install Meta -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#09090B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WealthVault">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
 
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1266,6 +1275,7 @@
       }
       applyPrivacyMode();
       lucide.createIcons();
+      updateInstallUI();
     }
 
     // =========================================================================
@@ -2400,6 +2410,13 @@
             </div>
           ` : `
             <div class="bg-white dark:bg-surface rounded-2xl border border-slate-200 dark:border-zinc-800/80 divide-y divide-slate-100 dark:divide-zinc-800/70 overflow-hidden">
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-semibold flex items-center gap-2">App Installation <span id="pwa-install-status" class="text-[11px] font-bold text-slate-400">Checking…</span></p>
+                <p id="pwa-install-hint" class="text-xs text-slate-500">Offline PWA support via manifest &amp; service worker</p>
+              </div>
+              <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">Install App</button>
+            </div>
               ${items.map(i => `
                 <div onclick="openDetailModal('${i.id}')" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-surface2/60 transition">
                   <div class="min-w-0">
@@ -3243,6 +3260,107 @@
       });
     }
 
+
+    // =========================================================================
+    // PWA INSTALLATION & SERVICE WORKER
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches
+        || window.matchMedia('(display-mode: fullscreen)').matches
+        || window.navigator.standalone === true;
+    }
+
+    function isIosSafari() {
+      const ua = window.navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isWebkit = /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      return isIOS && isWebkit;
+    }
+
+    function updateInstallUI() {
+      const statusEl = document.getElementById('pwa-install-status');
+      const btnEl = document.getElementById('pwa-install-btn');
+      const hintEl = document.getElementById('pwa-install-hint');
+      if (!statusEl || !btnEl || !hintEl) return;
+
+      if (isStandaloneMode()) {
+        statusEl.textContent = 'Installed (Standalone)';
+        statusEl.className = 'text-[11px] font-bold text-emerald-500';
+        btnEl.classList.add('hidden');
+        hintEl.textContent = 'Running as an installed app with offline support.';
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        statusEl.textContent = 'Ready to install';
+        statusEl.className = 'text-[11px] font-bold text-indigo-400';
+        btnEl.classList.remove('hidden');
+        hintEl.textContent = 'Tap Install App to add WealthVault to your home screen.';
+      } else if (isIosSafari()) {
+        statusEl.textContent = 'Manual install (iOS)';
+        statusEl.className = 'text-[11px] font-bold text-amber-400';
+        btnEl.classList.add('hidden');
+        hintEl.textContent = 'In Safari, tap Share → Add to Home Screen.';
+      } else {
+        statusEl.textContent = 'Browser mode';
+        statusEl.className = 'text-[11px] font-bold text-slate-400';
+        btnEl.classList.add('hidden');
+        hintEl.textContent = 'If Chrome does not show an install prompt, open menu (⋮) → Install app or Add to Home screen.';
+      }
+    }
+
+    async function triggerPWAInstall() {
+      if (!deferredInstallPrompt) {
+        updateInstallUI();
+        showToast('Use browser menu → Install app if prompt is unavailable', 'info');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      updateInstallUI();
+      if (choice && choice.outcome === 'accepted') {
+        showToast('WealthVault installed');
+      } else {
+        showToast('Installation dismissed', 'info');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallUI();
+      showToast('WealthVault installed on device');
+    });
+
+    function registerServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      window.addEventListener('load', async () => {
+        try {
+          const swUrl = new URL('./sw.js', window.location.href).href;
+          const reg = await navigator.serviceWorker.register(swUrl, { scope: './' });
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                showToast('App update available — reload to apply', 'info');
+              }
+            });
+          });
+        } catch (err) {
+          console.warn('Service worker registration failed:', err);
+        }
+      });
+    }
+
     // =========================================================================
     // INIT
     // =========================================================================
@@ -3250,6 +3368,8 @@
     initTheme();
     loadData();
     navigateTo('dashboard');
+    registerServiceWorker();
+    updateInstallUI();
   </script>
 </body>
 </html>
