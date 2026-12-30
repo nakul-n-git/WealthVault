@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>WealthVault • FD, RD & PPF Tracker</title>
+  <title>WealthVault • Complete Indian Investment & Vault Tracker</title>
 
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,6 +55,11 @@
       user-select: none;
       pointer-events: none;
     }
+    .mask-acct-active .acct-mask {
+      filter: blur(5px);
+      user-select: none;
+      pointer-events: none;
+    }
 
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(8px); }
@@ -69,17 +74,56 @@
     @media (min-width: 640px) {
       .animate-sheet { animation: fadeUp 0.2s ease-out forwards; }
     }
-  </style>
 
-  <!-- PWA Meta & Icons -->
-  <link rel="manifest" href="./manifest.webmanifest">
-  <meta name="theme-color" content="#09090B">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="WealthVault">
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png">
+    /* Clean Print / PDF Report Styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #app, #fab-container, #toast-container,
+      #inv-modal, #detail-modal, #tenure-modal,
+      #ppf-deposit-modal, #ppf-rate-modal, #confirm-modal,
+      #vault-item-modal, #print-toolbar {
+        display: none !important;
+      }
+      #print-report {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-section {
+        page-break-inside: avoid;
+        break-inside: avoid;
+        margin-bottom: 18px;
+      }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10px;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #cbd5e1;
+        padding: 5px 7px;
+        text-align: left;
+      }
+      .print-table th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-weight: 700;
+      }
+      .print-badge {
+        background-color: #e2e8f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-oled dark:text-zinc-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/30">
 
@@ -93,7 +137,7 @@
         </div>
         <div>
           <h1 class="font-bold text-lg tracking-tight leading-none">WealthVault</h1>
-          <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">FD • RD • PPF Tracker</p>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">FD • RD • PPF • Vault</p>
         </div>
       </div>
 
@@ -109,6 +153,9 @@
         </button>
         <button data-nav="calendar" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
           <i data-lucide="calendar-days" class="w-5 h-5"></i> Calendar
+        </button>
+        <button data-nav="vault" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="shield-check" class="w-5 h-5"></i> Accounts & Vault
         </button>
         <button data-nav="settings" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
           <i data-lucide="settings" class="w-5 h-5"></i> Settings
@@ -164,10 +211,10 @@
     <div id="fab-container" class="fixed right-4 bottom-20 md:bottom-6 md:right-6 z-30 flex flex-col items-end gap-2.5">
       <div id="fab-menu" class="hidden flex-col items-end gap-2 animate-fade">
         <button onclick="quickAddPPFDeposit(); toggleFab(false);" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-lg shadow-emerald-600/30 hover:bg-emerald-500 transition">
-          <i data-lucide="piggy-bank" class="w-4 h-4"></i> Quick PPF Deposit
+          <i data-lucide="piggy-bank" class="w-4 h-4"></i> PPF Deposit
         </button>
         <button onclick="openInvestmentModal(); toggleFab(false);" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i> New FD / RD / PPF
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> New FD / RD Investment
         </button>
       </div>
       <button id="fab-btn" onclick="toggleFab()" class="w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-600/30 flex items-center justify-center transition-transform duration-200">
@@ -177,32 +224,36 @@
 
     <!-- Mobile Sticky Bottom Nav -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-surface/95 backdrop-blur-md border-t border-slate-200 dark:border-zinc-800/80 z-30 safe-pb">
-      <div class="grid grid-cols-5 items-center h-16 px-1">
-        <button data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <div class="grid grid-cols-6 items-center h-16 px-1">
+        <button data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
           <span>Home</span>
         </button>
-        <button data-nav="investments" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
-          <i data-lucide="briefcase" class="w-5 h-5"></i>
+        <button data-nav="investments" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
           <span>Assets</span>
         </button>
-        <button data-nav="tax" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
-          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-          <span>Tax/TDS</span>
+        <button data-nav="tax" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Tax</span>
         </button>
-        <button data-nav="calendar" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
-          <i data-lucide="calendar-days" class="w-5 h-5"></i>
-          <span>Calendar</span>
+        <button data-nav="calendar" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Cal</span>
         </button>
-        <button data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium">
-          <i data-lucide="settings" class="w-5 h-5"></i>
-          <span>Settings</span>
+        <button data-nav="vault" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Vault</span>
+        </button>
+        <button data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Set</span>
         </button>
       </div>
     </nav>
   </div>
 
-  <!-- Add/Edit Investment Modal (Bottom Sheet on Mobile) -->
+  <!-- Add/Edit Investment Modal -->
   <div id="inv-modal" class="fixed inset-0 z-50 hidden">
     <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeInvestmentModal()"></div>
     <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-2xl bg-white dark:bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[90vh] overflow-hidden animate-sheet safe-pb">
@@ -220,7 +271,25 @@
     </div>
   </div>
 
-  <!-- Detail Modal (Bottom Sheet on Mobile) -->
+  <!-- Vault Item Modal (Bank Account, Insurance, Locker) -->
+  <div id="vault-item-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeVaultModal()"></div>
+    <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-2xl bg-white dark:bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[90vh] overflow-hidden animate-sheet safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0"><div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700"></div></div>
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="vault-modal-title" class="text-lg font-bold">Add Vault Entry</h3>
+          <p id="vault-modal-sub" class="text-xs text-slate-500 dark:text-zinc-400">Store account, nominee & policy details locally</p>
+        </div>
+        <button onclick="closeVaultModal()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-surface2 text-slate-500 dark:text-zinc-400 touch-control flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="vault-modal-body" class="flex-1 overflow-y-auto p-5"></div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
   <div id="detail-modal" class="fixed inset-0 z-40 hidden">
     <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeDetailModal()"></div>
     <div class="absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-4xl bg-white dark:bg-surface rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 flex flex-col max-h-[92vh] overflow-hidden animate-sheet safe-pb">
@@ -342,15 +411,19 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-[80] space-y-2 pointer-events-none"></div>
 
+  <!-- Print / PDF Report Container (hidden on screen, shown during print) -->
+  <div id="print-report" class="hidden"></div>
+
   <script>
     // =========================================================================
     // CONSTANTS & SAMPLE DATA
     // =========================================================================
     const STORAGE_KEY = 'wealthvault_v3_data';
+    const VAULT_KEY = 'wealthvault_v3_vault';
     const SETTINGS_KEY = 'wealthvault_v3_settings';
     const THEME_KEY = 'wealthvault_v3_theme';
 
-    const BANKS = ['ICICI Bank', 'SBI', 'Indian Bank', 'Canara Bank', 'Other'];
+    const BANKS = ['ICICI Bank', 'SBI', 'Indian Bank', 'Canara Bank', 'HDFC Bank', 'Other'];
     const BANK_FILTER_LABELS = ['All', 'ICICI Bank', 'SBI', 'Indian Bank', 'Canara Bank'];
 
     const BANK_META = {
@@ -358,6 +431,7 @@
       'SBI': { short: 'SBI', badge: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30', hex: '#0EA5E9' },
       'Indian Bank': { short: 'Indian Bank', badge: 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30', hex: '#14B8A6' },
       'Canara Bank': { short: 'Canara Bank', badge: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30', hex: '#D97706' },
+      'HDFC Bank': { short: 'HDFC', badge: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30', hex: '#4F46E5' },
       'Other': { short: 'Other', badge: 'bg-zinc-500/15 text-zinc-500 dark:text-zinc-400 border-zinc-500/30', hex: '#71717A' }
     };
 
@@ -466,17 +540,80 @@
       }
     ];
 
+    const SAMPLE_VAULT = {
+      kyc: {
+        holderName: '',
+        panNumber: '',
+        ckycNumber: '',
+        aadhaarLast4: '',
+        email: '',
+        mobile: '',
+        address: ''
+      },
+      bankAccounts: [
+        {
+          id: 'ba-1',
+          bank: 'ICICI Bank',
+          accountType: 'Savings',
+          accountNumber: '004801529104',
+          branchIfsc: 'ICIC0000482',
+          branchName: 'Adyar Branch, Chennai',
+          holderMode: 'Single',
+          nominee: 'Priya Sharma',
+          balance: 85000,
+          linkedMobile: '',
+          notes: 'Primary salary & bill payment account'
+        }
+      ],
+      insurances: [
+        {
+          id: 'ins-1',
+          company: 'LIC of India',
+          schemeName: 'Jeevan Anand',
+          type: 'Term / Life',
+          policyNumber: '718293041',
+          sumAssured: 2500000,
+          premiumAmount: 24500,
+          frequency: 'Yearly',
+          nextDueDate: '2027-01-15',
+          startDate: '2022-01-15',
+          nominee: 'Priya Sharma',
+          reminderDays: 30,
+          status: 'Active',
+          notes: 'Annual premium reminder enabled'
+        }
+      ],
+      lockers: [
+        {
+          id: 'loc-1',
+          bank: 'SBI',
+          branchName: 'Kalpakkam Main Branch',
+          lockerNumber: 'A-104',
+          size: 'Medium',
+          keyNumber: 'K-4821',
+          annualRent: 4500,
+          nextRentDue: '2027-04-01',
+          holdingMode: 'Either or Survivor',
+          nominee: 'Priya Sharma',
+          notes: 'Original property deeds & family jewellery'
+        }
+      ]
+    };
+
     // =========================================================================
     // STATE
     // =========================================================================
     let state = {
       investments: [],
+      vault: JSON.parse(JSON.stringify(SAMPLE_VAULT)),
       settings: {
         privacyMode: false,
+        maskAccounts: false,
         isSeniorCitizen: false,
         lastBackupDate: null
       },
       activeView: 'dashboard',
+      vaultTab: 'bank', // 'bank' | 'insurance' | 'locker' | 'kyc'
       listMode: 'card',
       filters: {
         bank: 'All',
@@ -489,7 +626,10 @@
       activeDetailId: null,
       detailTab: 'statement',
       fabOpen: false,
-      confirmCallback: null
+      confirmCallback: null,
+      expandedTrendYear: null,
+      showTrendYears: false,
+      filterByTrendYear: false
     };
 
     // =========================================================================
@@ -502,13 +642,14 @@
     }).format(Math.round(val || 0));
 
     const fmtDate = (d) => {
+      if (!d) return '—';
       const date = new Date(d);
-      if (isNaN(date)) return '-';
+      if (isNaN(date)) return '—';
       return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     };
 
     const parseDate = (str) => {
-      const d = new Date(str + (str.length === 10 ? 'T00:00:00' : ''));
+      const d = new Date(str + (str && str.length === 10 ? 'T00:00:00' : ''));
       d.setHours(0, 0, 0, 0);
       return d;
     };
@@ -551,6 +692,8 @@
       };
     };
 
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
     const circularProgressSVG = (pct, color = '#6366F1', size = 44) => {
       const r = (size - 6) / 2;
       const c = 2 * Math.PI * r;
@@ -569,7 +712,7 @@
       const el = document.createElement('div');
       const cls = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-zinc-800';
       el.className = `${cls} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium pointer-events-auto animate-fade flex items-center gap-2`;
-      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-4 h-4"></i><span>${msg}</span>`;
+      el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-4 h-4"></i><span>${esc(msg)}</span>`;
       c.appendChild(el);
       lucide.createIcons();
       setTimeout(() => el.remove(), 3000);
@@ -604,16 +747,34 @@
           state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA));
           saveData();
         }
+        const vRaw = localStorage.getItem(VAULT_KEY);
+        if (vRaw) {
+          const parsedV = JSON.parse(vRaw);
+          state.vault = {
+            kyc: { ...SAMPLE_VAULT.kyc, ...(parsedV.kyc || {}) },
+            bankAccounts: Array.isArray(parsedV.bankAccounts) ? parsedV.bankAccounts : [],
+            insurances: Array.isArray(parsedV.insurances) ? parsedV.insurances : [],
+            lockers: Array.isArray(parsedV.lockers) ? parsedV.lockers : []
+          };
+        } else {
+          state.vault = JSON.parse(JSON.stringify(SAMPLE_VAULT));
+          saveVault();
+        }
         const sRaw = localStorage.getItem(SETTINGS_KEY);
         if (sRaw) state.settings = { ...state.settings, ...JSON.parse(sRaw) };
       } catch (e) {
         state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA));
+        state.vault = JSON.parse(JSON.stringify(SAMPLE_VAULT));
       }
       applyPrivacyMode();
     }
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.investments));
+    }
+
+    function saveVault() {
+      localStorage.setItem(VAULT_KEY, JSON.stringify(state.vault));
     }
 
     function saveSettings() {
@@ -626,9 +787,18 @@
       applyPrivacyMode();
     }
 
+    function toggleMaskAccounts() {
+      state.settings.maskAccounts = !state.settings.maskAccounts;
+      saveSettings();
+      applyPrivacyMode();
+      showToast(state.settings.maskAccounts ? 'Account numbers & IFSC masked' : 'Account numbers & IFSC visible', 'info');
+    }
+
     function applyPrivacyMode() {
       const on = !!state.settings.privacyMode;
+      const maskAcct = !!state.settings.maskAccounts;
       document.body.classList.toggle('privacy-active', on);
+      document.body.classList.toggle('mask-acct-active', maskAcct);
       document.querySelectorAll('.privacy-icon-on').forEach(el => el.classList.toggle('hidden', on));
       document.querySelectorAll('.privacy-icon-off').forEach(el => el.classList.toggle('hidden', !on));
     }
@@ -743,7 +913,6 @@
       const invested = Number(inv.principal || 0);
       const currentValue = isCumulative ? (invested + totalNet) : currentPrincipal;
 
-      // Approximate current FY interest for TDS Radar
       const fyInfo = getCurrentFYInfo();
       let currentFYInterest = 0;
       rows.forEach(r => {
@@ -798,7 +967,6 @@
         const qNet = qGross - qTDS;
         balance = qOpening + qDep + qNet;
 
-        // Overlap with current FY for TDS Radar
         const ovStart = new Date(Math.max(qStart.getTime(), fyInfo.start.getTime()));
         const ovEnd = new Date(Math.min(qEnd.getTime(), fyInfo.end.getTime()));
         if (ovEnd > ovStart) {
@@ -868,9 +1036,11 @@
           const mStart = new Date(mYear, mIdx, 1);
           const mEnd = new Date(mYear, mIdx + 1, 0);
 
+          if (mEnd < start) continue;
+
           const mDeposits = deposits.filter(d => {
             const dt = parseDate(d.date);
-            return dt >= mStart && dt <= mEnd;
+            return dt >= start && dt >= mStart && dt <= mEnd;
           });
 
           let depOnOrBefore5 = 0, depAfter5 = 0;
@@ -945,6 +1115,109 @@
     const getAllComputed = () => state.investments.map(computeInvestment);
 
     // =========================================================================
+    // YEARLY INVESTMENT TREND CALCULATOR (Dashboard Chart Replacement)
+    // =========================================================================
+    function computeYearlyInvestmentTrend(items) {
+      const now = todayDate();
+      const currentYear = now.getFullYear();
+
+      // Determine earliest year among investments
+      let minYear = currentYear;
+      items.forEach(i => {
+        const sy = parseDate(i.startDate).getFullYear();
+        if (!isNaN(sy) && sy < minYear) minYear = sy;
+      });
+      // Show at least 3 years for visual clarity if all investments are new
+      minYear = Math.min(minYear, currentYear - 2);
+      const years = [];
+      for (let y = minYear; y <= currentYear; y++) years.push(y);
+
+      const investedSeries = [];
+      const interestSeries = [];
+      const totalValueSeries = [];
+      const yearContributions = {};
+
+      years.forEach(yr => {
+        const asOf = yr === currentYear ? now : new Date(yr, 11, 31);
+        const yrStart = new Date(yr, 0, 1);
+        let yrInv = 0, yrInt = 0;
+        const contribs = [];
+
+        items.forEach(i => {
+          const st = parseDate(i.startDate);
+          if (st > asOf) return;
+
+          if (i.type === 'FD') {
+            const p = Number(i.principal || 0);
+            yrInv += p;
+            const daysHeld = Math.max(0, diffDays(st, asOf));
+            const r = Number(i.interestRate || 0) / 100;
+            const n = compPerYear(i.compounding || 'Quarterly') || 4;
+            const gross = p * (Math.pow(1 + r / n, n * (daysHeld / 365)) - 1);
+            const net = i.tdsApplicable ? gross * 0.90 : gross;
+            yrInt += net;
+            if (st.getFullYear() === yr) {
+              contribs.push({ id: i.id, type: 'FD', bank: i.bank, label: `FD • ${i.accountNumber}`, date: i.startDate, amount: p });
+            }
+          } else if (i.type === 'RD') {
+            const monthsMax = Math.max(1, Number(i.tenureMonths || 12));
+            const end = addMonths(st, monthsMax);
+            const effEnd = asOf < end ? asOf : end;
+            const monthsElapsed = Math.max(0, Math.min(monthsMax, Math.floor(diffDays(st, effEnd) / 30.4375) + 1));
+            const mInst = Number(i.monthlyInstallment || 0);
+            const dep = monthsElapsed * mInst;
+            yrInv += dep;
+            const r = Number(i.interestRate || 0) / 100;
+            const avgYears = (monthsElapsed / 2) / 12;
+            const gross = dep * r * avgYears;
+            const net = i.tdsApplicable ? gross * 0.90 : gross;
+            yrInt += net;
+
+            // Count installments made in this calendar year
+            let yrMonths = 0;
+            for (let m = 0; m < monthsMax; m++) {
+              const instDate = addMonths(st, m);
+              if (instDate <= asOf && instDate >= yrStart && instDate.getFullYear() === yr) yrMonths++;
+            }
+            if (yrMonths > 0) {
+              contribs.push({ id: i.id, type: 'RD', bank: i.bank, label: `RD (${yrMonths} inst.) • ${i.accountNumber}`, date: st.getFullYear() === yr ? i.startDate : `${yr}-01-01`, amount: yrMonths * mInst });
+            }
+          } else if (i.type === 'PPF') {
+            let depSum = Number(i.openingBalance || 0);
+            if (st.getFullYear() === yr && Number(i.openingBalance || 0) > 0) {
+              contribs.push({ id: i.id, type: 'PPF', bank: i.bank, label: `PPF Opening Balance • ${i.accountNumber}`, date: i.startDate, amount: Number(i.openingBalance) });
+            }
+            (i.deposits || []).forEach(d => {
+              const dt = parseDate(d.date);
+              if (dt >= st && dt <= asOf) {
+                depSum += Number(d.amount || 0);
+                if (dt.getFullYear() === yr) {
+                  contribs.push({ id: i.id, type: 'PPF', bank: i.bank, label: d.note ? `PPF Deposit • ${d.note}` : `PPF Deposit • ${i.accountNumber}`, date: d.date, amount: Number(d.amount) });
+                }
+              }
+            });
+            yrInv += depSum;
+            const yearsHeld = Math.max(0, diffDays(st, asOf) / 365);
+            const r = Number(i.interestRate || 7.1) / 100;
+            yrInt += depSum * (Math.pow(1 + r, yearsHeld * 0.6) - 1);
+          }
+        });
+
+        yearContributions[yr] = contribs.sort((a, b) => new Date(b.date) - new Date(a.date));
+        investedSeries.push(Math.round(yrInv));
+        interestSeries.push(Math.round(yrInt));
+        totalValueSeries.push(Math.round(yrInv + yrInt));
+      });
+
+      const currVal = totalValueSeries[totalValueSeries.length - 1] || 0;
+      const prevVal = totalValueSeries.length >= 2 ? totalValueSeries[totalValueSeries.length - 2] : 0;
+      const yoyDiff = currVal - prevVal;
+      const yoyPct = prevVal > 0 ? ((yoyDiff / prevVal) * 100) : 0;
+
+      return { years, investedSeries, interestSeries, totalValueSeries, yearContributions, yoyDiff, yoyPct };
+    }
+
+    // =========================================================================
     // NAVIGATION
     // =========================================================================
     function navigateTo(view) {
@@ -963,7 +1236,7 @@
       });
       document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
         const active = btn.dataset.nav === state.activeView;
-        btn.className = `nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[10px] font-medium ${
+        btn.className = `nav-btn-mobile flex flex-col items-center justify-center gap-1 py-1 text-[9px] font-medium ${
           active ? 'text-indigo-500 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-500'
         }`;
       });
@@ -982,6 +1255,8 @@
         renderDashboardCharts();
       } else if (state.activeView === 'investments') {
         main.innerHTML = renderInvestmentsHTML();
+      } else if (state.activeView === 'vault') {
+        main.innerHTML = renderVaultHTML();
       } else if (state.activeView === 'tax') {
         main.innerHTML = renderTaxTDSHTML();
       } else if (state.activeView === 'calendar') {
@@ -994,8 +1269,22 @@
     }
 
     // =========================================================================
-    // VIEW: DASHBOARD (Smart Alerts, Sparkline, KPIs, Charts)
+    // VIEW: DASHBOARD (Yearly Investment Trend Comparison + Insurance Reminders)
     // =========================================================================
+    function getUpcomingInsuranceReminders() {
+      const now = todayDate();
+      return (state.vault.insurances || [])
+        .filter(ins => ins.status !== 'Inactive' && ins.nextDueDate)
+        .map(ins => {
+          const due = parseDate(ins.nextDueDate);
+          const daysLeft = diffDays(now, due);
+          const remDays = Number(ins.reminderDays || 30);
+          return { ...ins, dueObj: due, daysLeft, remDays };
+        })
+        .filter(ins => ins.daysLeft <= ins.remDays)
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+    }
+
     function renderDashboardHTML() {
       const all = getAllComputed();
       const items = all.filter(i => {
@@ -1011,6 +1300,8 @@
         ? items.reduce((s, i) => s + (i.calc.currentRate * i.calc.invested), 0) / totalInvested
         : 0;
 
+      const trend = computeYearlyInvestmentTrend(items);
+
       // Smart Alerts
       const alerts = [];
       const maturingSoon = all.filter(i => i.type === 'FD' && i.status === 'Active' && i.calc.daysRemaining <= 14);
@@ -1019,12 +1310,71 @@
           <div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0"></i>
-              <p class="text-xs font-medium text-amber-700 dark:text-amber-300 truncate"><strong>${fd.bank} FD</strong> matures in <strong>${fd.calc.daysRemaining}d</strong> (${fmtDate(fd.calc.nextMaturityDate)}).</p>
+              <p class="text-xs font-medium text-amber-700 dark:text-amber-300 truncate"><strong>${esc(fd.bank)} FD</strong> matures in <strong>${fd.calc.daysRemaining}d</strong> (${fmtDate(fd.calc.nextMaturityDate)}).</p>
             </div>
             <button onclick="openDetailModal('${fd.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-[11px] font-bold shrink-0">Review</button>
           </div>
         `);
       });
+
+      // Insurance Premium Reminders
+      const insReminders = getUpcomingInsuranceReminders();
+      insReminders.forEach(ins => {
+        const overdue = ins.daysLeft < 0;
+        alerts.push(`
+          <div class="p-3 rounded-2xl ${overdue ? 'bg-rose-500/15 border-rose-500/30' : 'bg-indigo-500/15 border-indigo-500/30'} border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="bell-ring" class="w-4 h-4 ${overdue ? 'text-rose-500' : 'text-indigo-500'} shrink-0"></i>
+              <p class="text-xs font-medium ${overdue ? 'text-rose-600 dark:text-rose-300' : 'text-indigo-700 dark:text-indigo-300'} truncate">
+                <strong>${esc(ins.company)} • ${esc(ins.schemeName)}</strong> premium (<span class="money font-bold">${fmtINR(ins.premiumAmount)}</span>)
+                ${overdue ? `is <strong>${Math.abs(ins.daysLeft)}d overdue</strong>` : `due in <strong>${ins.daysLeft}d</strong>`} (${fmtDate(ins.nextDueDate)}).
+              </p>
+            </div>
+            <button onclick="state.vaultTab='insurance'; navigateTo('vault');" class="px-3 py-1.5 rounded-lg ${overdue ? 'bg-rose-600' : 'bg-indigo-600'} text-white text-[11px] font-bold shrink-0">View</button>
+          </div>
+        `);
+      });
+
+      // Flag Locker Rent Due soon or overdue
+      const nowD = todayDate();
+      (state.vault.lockers || []).filter(l => l.nextRentDue).forEach(l => {
+        const dLeft = diffDays(nowD, parseDate(l.nextRentDue));
+        if (dLeft <= 30) {
+          const overdue = dLeft < 0;
+          alerts.push(`
+            <div class="p-3 rounded-2xl ${overdue ? 'bg-rose-500/15 border-rose-500/30' : 'bg-amber-500/15 border-amber-500/30'} border flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="key-round" class="w-4 h-4 ${overdue ? 'text-rose-500' : 'text-amber-500'} shrink-0"></i>
+                <p class="text-xs font-medium ${overdue ? 'text-rose-600 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'} truncate">
+                  <strong>${esc(l.bank)} Locker ${esc(l.lockerNumber)}</strong> rent (<span class="money font-bold">${fmtINR(l.annualRent)}</span>) ${overdue ? `<strong>${Math.abs(dLeft)}d overdue</strong>` : `due in <strong>${dLeft}d</strong>`} (${fmtDate(l.nextRentDue)}).
+                </p>
+              </div>
+              <button onclick="state.vaultTab='locker'; navigateTo('vault');" class="px-3 py-1.5 rounded-lg ${overdue ? 'bg-rose-600' : 'bg-amber-500'} text-white text-[11px] font-bold shrink-0">View</button>
+            </div>
+          `);
+        }
+      });
+
+      // Flag items missing nominee (Investments, Bank Accounts, Insurance, Lockers)
+      const missingNomineeItems = [
+        ...all.filter(i => i.status === 'Active' && !(i.nominee || '').trim()).map(i => ({ label: `${i.bank} ${i.type} (${i.accountNumber})`, onClick: `openDetailModal('${i.id}')` })),
+        ...(state.vault.bankAccounts || []).filter(b => !(b.nominee || '').trim()).map(b => ({ label: `${b.bank} A/C (${b.accountNumber})`, onClick: `state.vaultTab='bank'; navigateTo('vault');` })),
+        ...(state.vault.insurances || []).filter(ins => ins.status !== 'Inactive' && !(ins.nominee || '').trim()).map(ins => ({ label: `${ins.company} ${ins.schemeName}`, onClick: `state.vaultTab='insurance'; navigateTo('vault');` })),
+        ...(state.vault.lockers || []).filter(l => !(l.nominee || '').trim()).map(l => ({ label: `${l.bank} Locker (${l.lockerNumber})`, onClick: `state.vaultTab='locker'; navigateTo('vault');` }))
+      ];
+      if (missingNomineeItems.length > 0) {
+        alerts.push(`
+          <div class="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="user-x" class="w-4 h-4 text-rose-500 shrink-0"></i>
+              <p class="text-xs font-medium text-rose-600 dark:text-rose-300 truncate">
+                <strong>${missingNomineeItems.length} account(s) missing nominee:</strong> ${missingNomineeItems.slice(0, 2).map(x => esc(x.label)).join(', ')}${missingNomineeItems.length > 2 ? '…' : ''}
+              </p>
+            </div>
+            <button onclick="${missingNomineeItems[0].onClick}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold shrink-0">Fix</button>
+          </div>
+        `);
+      }
 
       const dom = todayDate().getDate();
       const hasPPF = all.some(i => i.type === 'PPF');
@@ -1043,14 +1393,18 @@
         `);
       }
 
-      const upcoming = [...items].filter(i => i.status === 'Active').sort((a, b) => a.calc.nextMaturityDate - b.calc.nextMaturityDate).slice(0, 5);
+      let upcomingPool = [...items].filter(i => i.status === 'Active');
+      if (state.filterByTrendYear && state.expandedTrendYear) {
+        upcomingPool = upcomingPool.filter(i => i.calc.nextMaturityDate.getFullYear() === state.expandedTrendYear || parseDate(i.startDate).getFullYear() === state.expandedTrendYear);
+      }
+      const upcoming = upcomingPool.sort((a, b) => a.calc.nextMaturityDate - b.calc.nextMaturityDate).slice(0, 5);
 
       return `
         <div class="space-y-4 animate-fade">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-xl md:text-2xl font-bold tracking-tight">Portfolio Dashboard</h2>
-              <p class="text-xs text-slate-500 dark:text-zinc-400">Real-time Indian FD, RD & PPF wealth summary</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Real-time Indian FD, RD, PPF & Vault summary</p>
             </div>
           </div>
 
@@ -1081,7 +1435,7 @@
             <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
               <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Total Invested</p>
               <p class="text-lg md:text-xl font-bold tabular-nums money mt-1.5">${fmtINR(totalInvested)}</p>
-              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">${items.length} account(s)</p>
+              <p class="text-[11px] text-slate-400 dark:text-zinc-500 mt-1">${items.length} active item(s)</p>
             </div>
             <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
               <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Net Interest Earned</p>
@@ -1100,13 +1454,98 @@
             </div>
           </div>
 
-          <!-- 12-Month Net Worth Growth Sparkline -->
-          <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">12-Month Projected Net-Worth Growth</h3>
-              <span class="text-xs font-bold text-emerald-500 tabular-nums money">+${fmtINR(totalValue * (weightedRate / 100))}/yr est.</span>
+          <!-- Yearly Investment Trend Comparison (Replaced Projected Wealth Graph) -->
+          <div id="yearly-trend-card" class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Yearly Investment Trend & YoY Comparison</h3>
+                <p class="text-[11px] text-slate-400 dark:text-zinc-500">Year-end cumulative principal vs. interest • YoY = current year-end minus prior year-end</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums ${trend.yoyDiff >= 0 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">
+                  YoY: ${trend.yoyDiff >= 0 ? '+' : ''}${trend.yoyPct.toFixed(1)}% (<span class="money">${trend.yoyDiff >= 0 ? '+' : ''}${fmtINR(trend.yoyDiff)}</span>)
+                </span>
+              </div>
             </div>
-            <div class="h-28 relative"><canvas id="chart-sparkline"></canvas></div>
+            <div class="h-56 relative"><canvas id="chart-yearly-trend"></canvas></div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-zinc-800/70">
+              <button aria-expanded="${state.showTrendYears ? 'true' : 'false'}" onclick="state.showTrendYears = !state.showTrendYears; if (!state.showTrendYears) state.filterByTrendYear = false; renderView();"
+                class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface2 hover:bg-slate-100 dark:hover:bg-zinc-800/80 transition text-xs font-semibold text-slate-600 dark:text-zinc-300">
+                <span class="flex items-center gap-2">
+                  <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-500"></i>
+                  Yearly Breakdown (${trend.years.length} years)
+                </span>
+                <span class="flex items-center gap-1 text-[11px] text-indigo-500 font-bold">
+                  ${state.showTrendYears ? 'Hide' : 'Show'}
+                  <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200 ${state.showTrendYears ? 'rotate-180' : ''}"></i>
+                </span>
+              </button>
+              ${state.showTrendYears ? `
+                <div class="mt-3 space-y-3 animate-fade">
+                  <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                    ${trend.years.map((yr, idx) => {
+                      const isOpen = state.expandedTrendYear === yr;
+                      const cCount = (trend.yearContributions[yr] || []).length;
+                      return `
+                        <button onclick="state.expandedTrendYear = state.expandedTrendYear === ${yr} ? null : ${yr}; renderView();"
+                          class="p-2 rounded-xl border transition text-center ${isOpen ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 dark:bg-surface2 border-transparent hover:border-indigo-500/40'}">
+                          <p class="text-[10px] font-bold ${isOpen ? 'text-indigo-100' : 'text-slate-400'}">${yr} ${isOpen ? '▾' : '▸'}</p>
+                          <p class="text-xs font-bold tabular-nums money mt-0.5">${fmtINR(trend.totalValueSeries[idx])}</p>
+                          <p class="text-[9px] ${isOpen ? 'text-indigo-200' : 'text-slate-400'} mt-0.5">${cCount} added</p>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                  ${state.expandedTrendYear && trend.yearContributions[state.expandedTrendYear] ? (() => {
+                    const yrList = trend.yearContributions[state.expandedTrendYear];
+                    const yrTotal = yrList.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+                    const fdSum = yrList.filter(c => c.type === 'FD').reduce((s, c) => s + Number(c.amount || 0), 0);
+                    const rdSum = yrList.filter(c => c.type === 'RD').reduce((s, c) => s + Number(c.amount || 0), 0);
+                    const ppfSum = yrList.filter(c => c.type === 'PPF').reduce((s, c) => s + Number(c.amount || 0), 0);
+                    return `
+                      <div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2 border border-slate-200/70 dark:border-zinc-800/70 space-y-2.5 animate-fade">
+                        <div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-slate-200/60 dark:border-zinc-700/60">
+                          <div>
+                            <h4 class="text-xs font-bold">Investments Made in ${state.expandedTrendYear}</h4>
+                            <p class="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                              Total Invested: <strong class="tabular-nums money text-emerald-500">${fmtINR(yrTotal)}</strong>
+                              <span class="text-slate-400">(${yrList.length} ${yrList.length === 1 ? 'entry' : 'entries'})</span>
+                            </p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/15 text-indigo-400 tabular-nums">FD: <span class="money">${fmtINR(fdSum)}</span></span>
+                              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 tabular-nums">RD: <span class="money">${fmtINR(rdSum)}</span></span>
+                              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-500 tabular-nums">PPF: <span class="money">${fmtINR(ppfSum)}</span></span>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="state.filterByTrendYear = !state.filterByTrendYear; renderView();"
+                              class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${state.filterByTrendYear ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-surface border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300'}">
+                              ${state.filterByTrendYear ? 'Filtering Maturities ✓' : 'Filter Maturities'}
+                            </button>
+                            <button onclick="document.getElementById('yearly-trend-card')?.scrollIntoView({behavior:'smooth', block:'start'});" class="text-[10px] text-indigo-400 hover:underline font-semibold">↑ Chart</button>
+                            <button onclick="state.expandedTrendYear=null; state.filterByTrendYear=false; renderView();" class="text-[11px] text-slate-400 hover:text-indigo-400 font-semibold">Close ✕</button>
+                          </div>
+                        </div>
+                        ${yrList.length === 0
+                          ? `<p class="text-xs text-slate-400">No new investments or deposits recorded in ${state.expandedTrendYear}.</p>`
+                          : `<div class="divide-y divide-slate-200/60 dark:divide-zinc-700/60">
+                              ${yrList.map(c => `
+                                <div onclick="openDetailModal('${c.id}')" class="py-2 flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-white/60 dark:hover:bg-zinc-800/60 px-2 -mx-2 rounded-lg transition">
+                                  <div class="min-w-0">
+                                    <p class="font-semibold truncate">${esc(c.bank)} • ${esc(c.label)}</p>
+                                    <p class="text-[10px] text-slate-400">${fmtDate(c.date)} • ${c.type}</p>
+                                  </div>
+                                  <p class="font-bold tabular-nums money text-emerald-500 shrink-0">+${fmtINR(c.amount)}</p>
+                                </div>
+                              `).join('')}
+                            </div>`
+                        }
+                      </div>
+                    `;
+                  })() : ''}
+                </div>
+              ` : ''}
+            </div>
           </div>
 
           <!-- Charts -->
@@ -1127,15 +1566,23 @@
 
           <!-- Upcoming Maturities -->
           <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold">Upcoming Maturities & Milestones</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold">Upcoming Maturities & Milestones</h3>
+                ${state.filterByTrendYear && state.expandedTrendYear ? `
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-400 flex items-center gap-1">
+                    Year ${state.expandedTrendYear}
+                    <button onclick="state.filterByTrendYear=false; renderView();" class="hover:text-white">✕</button>
+                  </span>
+                ` : ''}
+              </div>
               <button onclick="navigateTo('calendar')" class="text-xs font-semibold text-indigo-500 hover:underline">View Calendar</button>
             </div>
             <div class="divide-y divide-slate-100 dark:divide-zinc-800/70">
               ${upcoming.map(i => `
                 <div onclick="openDetailModal('${i.id}')" class="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-surface2/60 px-2 -mx-2 rounded-xl transition">
                   <div class="min-w-0">
-                    <p class="text-sm font-semibold truncate">${i.bank} • ${i.type}</p>
+                    <p class="text-sm font-semibold truncate">${esc(i.bank)} • ${i.type}</p>
                     <p class="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">${i.calc.nextLabel}: <strong>${fmtDate(i.calc.nextMaturityDate)}</strong> • ${i.calc.daysRemaining}d left</p>
                   </div>
                   <div class="text-right shrink-0">
@@ -1160,40 +1607,61 @@
       const txt = isDark ? '#A1A1AA' : '#475569';
       const grid = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
 
-      // Sparkline
-      const totalVal = items.reduce((s, i) => s + i.calc.currentValue, 0);
-      const totalInv = items.reduce((s, i) => s + i.calc.invested, 0);
-      const wRate = totalInv > 0 ? items.reduce((s, i) => s + (i.calc.currentRate * i.calc.invested), 0) / totalInv : 7.0;
-      const monthlyLabels = [];
-      const monthlyVals = [];
-      const now = todayDate();
-      for (let m = 0; m < 12; m++) {
-        const d = new Date(now.getFullYear(), now.getMonth() + m, 1);
-        monthlyLabels.push(d.toLocaleDateString('en-IN', { month: 'short' }));
-        monthlyVals.push(Math.round(totalVal * Math.pow(1 + (wRate / 100) / 12, m)));
-      }
-      const ctxS = document.getElementById('chart-sparkline');
-      if (ctxS) {
-        state.charts.spark = new Chart(ctxS, {
-          type: 'line',
+      // Yearly Investment Trend Comparison (Stacked Bar + Total Line)
+      const trend = computeYearlyInvestmentTrend(items);
+      const ctxY = document.getElementById('chart-yearly-trend');
+      if (ctxY) {
+        state.charts.yearlyTrend = new Chart(ctxY, {
+          type: 'bar',
           data: {
-            labels: monthlyLabels,
-            datasets: [{
-              data: monthlyVals,
-              borderColor: '#10B981',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              fill: true,
-              tension: 0.4,
-              borderWidth: 2,
-              pointRadius: 2
-            }]
+            labels: trend.years.map(String),
+            datasets: [
+              {
+                label: 'Invested Principal',
+                data: trend.investedSeries,
+                backgroundColor: '#6366F1',
+                borderRadius: 6,
+                stack: 'wealth'
+              },
+              {
+                label: 'Net Interest Accrued',
+                data: trend.interestSeries,
+                backgroundColor: '#10B981',
+                borderRadius: 6,
+                stack: 'wealth'
+              },
+              {
+                type: 'line',
+                label: 'Total Value',
+                data: trend.totalValueSeries,
+                borderColor: '#F59E0B',
+                backgroundColor: '#F59E0B',
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.3,
+                fill: false
+              }
+            ]
           },
           options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: txt, font: { size: 11 }, boxWidth: 10 } },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${fmtINR(ctx.parsed.y)}`
+                }
+              }
+            },
             scales: {
-              x: { ticks: { color: txt, font: { size: 10 } }, grid: { display: false } },
-              y: { display: false }
+              x: { stacked: true, ticks: { color: txt, font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+              y: {
+                stacked: true,
+                ticks: { color: txt, font: { size: 10 }, callback: v => '₹' + (v / 100000).toFixed(1) + 'L' },
+                grid: { color: grid }
+              }
             }
           }
         });
@@ -1234,6 +1702,7 @@
       }
 
       // Principal vs Net Interest
+      const totalInv = items.reduce((s, i) => s + i.calc.invested, 0);
       const totalInt = items.reduce((s, i) => s + i.calc.netInterest, 0);
       const ctx3 = document.getElementById('chart-split');
       if (ctx3) {
@@ -1246,7 +1715,598 @@
     }
 
     // =========================================================================
-    // VIEW: INVESTMENTS LIST (Circular Progress Rings & Instant Search)
+    // VIEW: ACCOUNTS, INSURANCE, LOCKERS & KYC VAULT
+    // =========================================================================
+    function renderVaultHTML() {
+      const { bankAccounts, insurances, lockers, kyc } = state.vault;
+      const tab = state.vaultTab || 'bank';
+
+      return `
+        <div class="space-y-4 animate-fade">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold tracking-tight">Accounts & Document Vault</h2>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Bank accounts, nominees, insurance, lockers, PAN & CKYC</p>
+            </div>
+          </div>
+
+          <!-- Readiness Strip -->
+          ${(() => {
+            const allVaultItems = [
+              ...state.investments.filter(i => i.status === 'Active'),
+              ...(bankAccounts || []),
+              ...(insurances || []).filter(x => x.status !== 'Inactive'),
+              ...(lockers || [])
+            ];
+            const nomSet = allVaultItems.filter(x => (x.nominee || '').trim()).length;
+            const kycDone = (kyc.holderName && kyc.panNumber) ? true : false;
+            const nextIns = getUpcomingInsuranceReminders()[0];
+            return `
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-white dark:bg-surface p-3 rounded-xl border border-slate-200 dark:border-zinc-800/80">
+                  <p class="text-[10px] font-semibold text-slate-400 uppercase">Nominees Set</p>
+                  <p class="text-sm font-bold tabular-nums mt-0.5 ${nomSet === allVaultItems.length ? 'text-emerald-500' : 'text-amber-500'}">${nomSet} / ${allVaultItems.length}</p>
+                </div>
+                <div class="bg-white dark:bg-surface p-3 rounded-xl border border-slate-200 dark:border-zinc-800/80">
+                  <p class="text-[10px] font-semibold text-slate-400 uppercase">KYC / PAN</p>
+                  <p class="text-sm font-bold mt-0.5 ${kycDone ? 'text-emerald-500' : 'text-rose-500'}">${kycDone ? 'Ready ✓' : 'Incomplete'}</p>
+                </div>
+                <div class="bg-white dark:bg-surface p-3 rounded-xl border border-slate-200 dark:border-zinc-800/80">
+                  <p class="text-[10px] font-semibold text-slate-400 uppercase">Next Due</p>
+                  <p class="text-xs font-bold mt-0.5 truncate ${nextIns ? 'text-amber-500' : 'text-slate-500'}">${nextIns ? `${nextIns.daysLeft < 0 ? 'Overdue' : nextIns.daysLeft + 'd'} (${esc(nextIns.company)})` : 'All clear'}</p>
+                </div>
+              </div>
+            `;
+          })()}
+
+          <!-- Sub-tabs -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${[
+              { id: 'bank', label: `Bank Accounts (${bankAccounts.length})`, icon: 'landmark' },
+              { id: 'insurance', label: `Insurance (${insurances.length})`, icon: 'heart-handshake' },
+              { id: 'locker', label: `Lockers (${lockers.length})`, icon: 'key-round' },
+              { id: 'kyc', label: 'KYC / PAN / CKYC', icon: 'id-card' }
+            ].map(t => `
+              <button onclick="state.vaultTab='${t.id}'; renderView();" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                tab === t.id ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-surface border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'
+              }">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          ${tab === 'bank' ? renderVaultBankTab(bankAccounts) : ''}
+          ${tab === 'insurance' ? renderVaultInsuranceTab(insurances) : ''}
+          ${tab === 'locker' ? renderVaultLockerTab(lockers) : ''}
+          ${tab === 'kyc' ? renderVaultKycTab(kyc) : ''}
+        </div>
+      `;
+    }
+
+    function renderVaultBankTab(list) {
+      return `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Savings & Bank Accounts</h3>
+            <button onclick="openVaultModal('bank')" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Account
+            </button>
+          </div>
+          ${list.length === 0 ? `<div class="bg-white dark:bg-surface p-8 rounded-2xl border border-slate-200 dark:border-zinc-800 text-center text-xs text-slate-500">No bank accounts added yet.</div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${list.map(b => {
+                const bm = BANK_META[b.bank] || BANK_META['Other'];
+                return `
+                  <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${bm.badge}">${esc(b.bank)}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-surface2">${esc(b.accountType || 'Savings')}</span>
+                      </div>
+                      <div class="flex gap-1.5">
+                        <button onclick="openVaultModal('bank','${b.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 text-[11px] font-semibold">Edit</button>
+                        <button onclick="deleteVaultItem('bankAccounts','${b.id}','Bank Account')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 text-[11px] font-semibold">Del</button>
+                      </div>
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold tabular-nums tracking-wide">A/C: <span class="acct-mask">${esc(b.accountNumber)}</span></p>
+                      <p class="text-[11px] text-slate-500 dark:text-zinc-400">IFSC: <strong class="acct-mask">${esc(b.branchIfsc || '—')}</strong> • ${esc(b.branchName || '—')}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/70 text-[11px]">
+                      <div><span class="text-slate-400 block">Nominee</span><strong>${esc(b.nominee || '—')}</strong></div>
+                      <div><span class="text-slate-400 block">Holding Mode</span><strong>${esc(b.holderMode || 'Single')}</strong></div>
+                      ${b.balance ? `<div><span class="text-slate-400 block">Approx. Balance</span><strong class="money tabular-nums text-emerald-500">${fmtINR(b.balance)}</strong></div>` : ''}
+                      ${b.linkedMobile ? `<div><span class="text-slate-400 block">Mobile</span><strong class="tabular-nums">${esc(b.linkedMobile)}</strong></div>` : ''}
+                    </div>
+                    ${b.notes ? `<p class="text-[11px] text-slate-500 dark:text-zinc-400 italic">${esc(b.notes)}</p>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderVaultInsuranceTab(list) {
+      const now = todayDate();
+      return `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Insurance Policies & Premium Reminders</h3>
+            <button onclick="openVaultModal('insurance')" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Policy
+            </button>
+          </div>
+          ${list.length === 0 ? `<div class="bg-white dark:bg-surface p-8 rounded-2xl border border-slate-200 dark:border-zinc-800 text-center text-xs text-slate-500">No insurance policies added yet.</div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${list.map(ins => {
+                const daysLeft = ins.nextDueDate ? diffDays(now, parseDate(ins.nextDueDate)) : null;
+                const dueSoon = daysLeft !== null && daysLeft <= Number(ins.reminderDays || 30);
+                return `
+                  <div class="bg-white dark:bg-surface p-4 rounded-2xl border ${dueSoon ? 'border-amber-500/60' : 'border-slate-200 dark:border-zinc-800/80'} space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/15 text-rose-500 border border-rose-500/20">${esc(ins.type || 'Policy')}</span>
+                        ${dueSoon ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${daysLeft < 0 ? 'bg-rose-500 text-white' : 'bg-amber-500 text-white'}">${daysLeft < 0 ? `${Math.abs(daysLeft)}d OVERDUE` : `DUE IN ${daysLeft}d`}</span>` : ''}
+                      </div>
+                      <div class="flex gap-1.5">
+                        <button onclick="openVaultModal('insurance','${ins.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 text-[11px] font-semibold">Edit</button>
+                        <button onclick="deleteVaultItem('insurances','${ins.id}','Insurance Policy')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 text-[11px] font-semibold">Del</button>
+                      </div>
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold">${esc(ins.company)} • ${esc(ins.schemeName)}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-zinc-400">Policy No: <strong>${esc(ins.policyNumber || '—')}</strong></p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/70 text-[11px]">
+                      <div><span class="text-slate-400 block">Sum Assured</span><strong class="money tabular-nums">${fmtINR(ins.sumAssured)}</strong></div>
+                      <div><span class="text-slate-400 block">Premium (${esc(ins.frequency || 'Yearly')})</span><strong class="money tabular-nums text-emerald-500">${fmtINR(ins.premiumAmount)}</strong></div>
+                      <div><span class="text-slate-400 block">Next Due Date</span><strong class="tabular-nums">${fmtDate(ins.nextDueDate)}</strong></div>
+                      <div><span class="text-slate-400 block">Nominee</span><strong>${esc(ins.nominee || '—')}</strong></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+                      <span>Reminder: ${ins.reminderDays || 30} days before due</span>
+                      ${ins.status === 'Active' ? `<button onclick="markInsurancePaid('${ins.id}')" class="text-emerald-500 font-bold hover:underline">Mark Paid (+1 cycle)</button>` : ''}
+                    </div>
+                    ${ins.notes ? `<p class="text-[11px] text-slate-500 dark:text-zinc-400 italic">${esc(ins.notes)}</p>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderVaultLockerTab(list) {
+      return `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Bank Safe Deposit Lockers</h3>
+            <button onclick="openVaultModal('locker')" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Locker
+            </button>
+          </div>
+          ${list.length === 0 ? `<div class="bg-white dark:bg-surface p-8 rounded-2xl border border-slate-200 dark:border-zinc-800 text-center text-xs text-slate-500">No bank lockers added yet.</div>` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${list.map(l => {
+                const bm = BANK_META[l.bank] || BANK_META['Other'];
+                return `
+                  <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${bm.badge}">${esc(l.bank)}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-500">${esc(l.size || 'Medium')}</span>
+                      </div>
+                      <div class="flex gap-1.5">
+                        <button onclick="openVaultModal('locker','${l.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 text-[11px] font-semibold">Edit</button>
+                        <button onclick="deleteVaultItem('lockers','${l.id}','Locker')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 text-[11px] font-semibold">Del</button>
+                      </div>
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold">Locker No: ${esc(l.lockerNumber)}</p>
+                      <p class="text-[11px] text-slate-500 dark:text-zinc-400">Branch: <strong>${esc(l.branchName || '—')}</strong> • Key: ${esc(l.keyNumber || '—')}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/70 text-[11px]">
+                      <div><span class="text-slate-400 block">Nominee</span><strong>${esc(l.nominee || '—')}</strong></div>
+                      <div><span class="text-slate-400 block">Holding Mode</span><strong>${esc(l.holdingMode || 'Single')}</strong></div>
+                      <div><span class="text-slate-400 block">Annual Rent</span><strong class="money tabular-nums">${fmtINR(l.annualRent)}</strong></div>
+                      <div><span class="text-slate-400 block">Next Rent Due</span><strong class="tabular-nums">${fmtDate(l.nextRentDue)}</strong></div>
+                    </div>
+                    ${l.notes ? `<p class="text-[11px] text-slate-500 dark:text-zinc-400 italic">${esc(l.notes)}</p>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderVaultKycTab(kyc) {
+      return `
+        <form onsubmit="saveKycForm(event)" class="bg-white dark:bg-surface p-5 rounded-2xl border border-slate-200 dark:border-zinc-800/80 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold">Identity & KYC Details</h3>
+            <p class="text-[11px] text-slate-500 dark:text-zinc-400">Stored strictly in your browser's localStorage and included in your PDF export.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label class="block text-xs font-semibold mb-1">Full Name (as per PAN)</label><input type="text" name="holderName" value="${esc(kyc.holderName)}" placeholder="e.g. Nagarajan Madeswaran" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">PAN Number</label><input type="text" name="panNumber" value="${esc(kyc.panNumber)}" placeholder="ABCDE1234F" class="touch-control uppercase w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm font-mono outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">CKYC Number (14 digits)</label><input type="text" name="ckycNumber" value="${esc(kyc.ckycNumber)}" placeholder="e.g. 10023456789012" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm font-mono outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Aadhaar (Last 4 digits recommended)</label><input type="text" name="aadhaarLast4" value="${esc(kyc.aadhaarLast4)}" placeholder="XXXX-XXXX-1234" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm font-mono outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Registered Email</label><input type="email" name="email" value="${esc(kyc.email)}" placeholder="name@example.com" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Registered Mobile</label><input type="text" name="mobile" value="${esc(kyc.mobile)}" placeholder="+91 9XXXXXXXXX" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Registered Address</label>
+            <textarea name="address" rows="2" placeholder="Optional residential address for PDF report" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${esc(kyc.address)}</textarea>
+          </div>
+          <button type="submit" class="touch-control px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm">Save KYC Details</button>
+        </form>
+      `;
+    }
+
+    function saveKycForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.vault.kyc = {
+        holderName: fd.get('holderName').trim(),
+        panNumber: fd.get('panNumber').trim().toUpperCase(),
+        ckycNumber: fd.get('ckycNumber').trim(),
+        aadhaarLast4: fd.get('aadhaarLast4').trim(),
+        email: fd.get('email').trim(),
+        mobile: fd.get('mobile').trim(),
+        address: fd.get('address').trim()
+      };
+      saveVault();
+      showToast('KYC / PAN / CKYC details saved');
+    }
+
+    function openVaultModal(kind, editId = null) {
+      const body = document.getElementById('vault-modal-body');
+      const title = document.getElementById('vault-modal-title');
+      let existing = null;
+
+      if (kind === 'bank') {
+        existing = editId ? state.vault.bankAccounts.find(x => x.id === editId) : null;
+        title.textContent = existing ? 'Edit Bank Account' : 'Add Bank Account';
+        const v = existing || { bank: 'ICICI Bank', accountType: 'Savings', accountNumber: '', branchIfsc: '', branchName: '', holderMode: 'Single', nominee: '', balance: '', linkedMobile: '', notes: '' };
+        body.innerHTML = `
+          <form onsubmit="saveVaultItem(event, 'bank', '${editId || ''}')" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-semibold mb-1">Bank</label><select name="bank" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${BANKS.map(b => `<option value="${b}" ${v.bank === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Account Type</label><select name="accountType" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Savings', 'Salary', 'Current', 'NRE/NRO'].map(t => `<option value="${t}" ${v.accountType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Account Number</label><input type="text" name="accountNumber" required value="${esc(v.accountNumber)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">IFSC Code</label><input type="text" name="branchIfsc" value="${esc(v.branchIfsc)}" class="touch-control uppercase w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Branch Name</label><input type="text" name="branchName" value="${esc(v.branchName)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Holding Mode</label><select name="holderMode" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Single', 'Either or Survivor', 'Joint'].map(h => `<option value="${h}" ${v.holderMode === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Nominee</label><input type="text" name="nominee" value="${esc(v.nominee)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Approx. Balance (₹, optional)</label><input type="number" step="0.01" name="balance" value="${esc(v.balance)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Linked Mobile</label><input type="text" name="linkedMobile" value="${esc(v.linkedMobile)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Notes</label><input type="text" name="notes" value="${esc(v.notes)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            </div>
+            <button type="submit" class="touch-control w-full py-3 rounded-xl bg-sky-600 text-white text-sm font-bold">${existing ? 'Save Changes' : 'Add Bank Account'}</button>
+          </form>
+        `;
+      } else if (kind === 'insurance') {
+        existing = editId ? state.vault.insurances.find(x => x.id === editId) : null;
+        title.textContent = existing ? 'Edit Insurance Policy' : 'Add Insurance Policy';
+        const v = existing || { company: '', schemeName: '', type: 'Term / Life', policyNumber: '', sumAssured: '', premiumAmount: '', frequency: 'Yearly', nextDueDate: new Date().toISOString().split('T')[0], startDate: '', nominee: '', reminderDays: 30, status: 'Active', notes: '' };
+        body.innerHTML = `
+          <form onsubmit="saveVaultItem(event, 'insurance', '${editId || ''}')" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-semibold mb-1">Insurance Company</label><input type="text" name="company" required value="${esc(v.company)}" placeholder="e.g. LIC, HDFC Life, Star Health" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Scheme / Plan Name</label><input type="text" name="schemeName" required value="${esc(v.schemeName)}" placeholder="e.g. Jeevan Anand, Click 2 Protect" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Policy Type</label><select name="type" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Term / Life', 'Health / Mediclaim', 'Motor / EV', 'Endowment / ULIP', 'Home / Other'].map(t => `<option value="${t}" ${v.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Policy Number</label><input type="text" name="policyNumber" value="${esc(v.policyNumber)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Sum Assured / Cover (₹)</label><input type="number" name="sumAssured" value="${esc(v.sumAssured)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Premium Amount (₹)</label><input type="number" name="premiumAmount" required value="${esc(v.premiumAmount)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Frequency</label><select name="frequency" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Yearly', 'Half-Yearly', 'Quarterly', 'Monthly'].map(f => `<option value="${f}" ${v.frequency === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Next Premium Due Date</label><input type="date" name="nextDueDate" required value="${esc(v.nextDueDate)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Remind Before (days)</label><input type="number" name="reminderDays" value="${esc(v.reminderDays || 30)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Nominee</label><input type="text" name="nominee" value="${esc(v.nominee)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Status</label><select name="status" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Active', 'Paid-Up', 'Inactive'].map(s => `<option value="${s}" ${v.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Notes</label><input type="text" name="notes" value="${esc(v.notes)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            </div>
+            <button type="submit" class="touch-control w-full py-3 rounded-xl bg-rose-600 text-white text-sm font-bold">${existing ? 'Save Changes' : 'Add Insurance Policy'}</button>
+          </form>
+        `;
+      } else {
+        existing = editId ? state.vault.lockers.find(x => x.id === editId) : null;
+        title.textContent = existing ? 'Edit Bank Locker' : 'Add Bank Locker';
+        const v = existing || { bank: 'SBI', branchName: '', lockerNumber: '', size: 'Medium', keyNumber: '', annualRent: '', nextRentDue: '', holdingMode: 'Single', nominee: '', notes: '' };
+        body.innerHTML = `
+          <form onsubmit="saveVaultItem(event, 'locker', '${editId || ''}')" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div><label class="block text-xs font-semibold mb-1">Bank</label><select name="bank" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${BANKS.map(b => `<option value="${b}" ${v.bank === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Branch Name</label><input type="text" name="branchName" required value="${esc(v.branchName)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Locker Number</label><input type="text" name="lockerNumber" required value="${esc(v.lockerNumber)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Size</label><select name="size" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Small', 'Medium', 'Large', 'Extra Large'].map(s => `<option value="${s}" ${v.size === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Key Number</label><input type="text" name="keyNumber" value="${esc(v.keyNumber)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Annual Rent (₹)</label><input type="number" name="annualRent" value="${esc(v.annualRent)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm tabular-nums outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Next Rent Due Date</label><input type="date" name="nextRentDue" value="${esc(v.nextRentDue)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Holding Mode</label><select name="holdingMode" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Single', 'Either or Survivor', 'Joint'].map(h => `<option value="${h}" ${v.holdingMode === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold mb-1">Nominee</label><input type="text" name="nominee" value="${esc(v.nominee)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+              <div><label class="block text-xs font-semibold mb-1">Contents / Notes</label><input type="text" name="notes" value="${esc(v.notes)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            </div>
+            <button type="submit" class="touch-control w-full py-3 rounded-xl bg-amber-600 text-white text-sm font-bold">${existing ? 'Save Changes' : 'Add Bank Locker'}</button>
+          </form>
+        `;
+      }
+
+      document.getElementById('vault-item-modal').classList.remove('hidden');
+    }
+
+    const closeVaultModal = () => document.getElementById('vault-item-modal').classList.add('hidden');
+
+    function saveVaultItem(e, kind, editId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const id = editId || `${kind}-${Date.now()}`;
+      let arrName = '', obj = {};
+
+      if (kind === 'bank') {
+        arrName = 'bankAccounts';
+        obj = {
+          id, bank: fd.get('bank'), accountType: fd.get('accountType'),
+          accountNumber: fd.get('accountNumber').trim(), branchIfsc: fd.get('branchIfsc').trim().toUpperCase(),
+          branchName: fd.get('branchName').trim(), holderMode: fd.get('holderMode'),
+          nominee: fd.get('nominee').trim(), balance: fd.get('balance') ? Number(fd.get('balance')) : 0,
+          linkedMobile: fd.get('linkedMobile').trim(), notes: fd.get('notes').trim()
+        };
+      } else if (kind === 'insurance') {
+        arrName = 'insurances';
+        obj = {
+          id, company: fd.get('company').trim(), schemeName: fd.get('schemeName').trim(),
+          type: fd.get('type'), policyNumber: fd.get('policyNumber').trim(),
+          sumAssured: Number(fd.get('sumAssured') || 0), premiumAmount: Number(fd.get('premiumAmount') || 0),
+          frequency: fd.get('frequency'), nextDueDate: fd.get('nextDueDate'),
+          reminderDays: Number(fd.get('reminderDays') || 30), nominee: fd.get('nominee').trim(),
+          status: fd.get('status'), notes: fd.get('notes').trim()
+        };
+      } else {
+        arrName = 'lockers';
+        obj = {
+          id, bank: fd.get('bank'), branchName: fd.get('branchName').trim(),
+          lockerNumber: fd.get('lockerNumber').trim(), size: fd.get('size'),
+          keyNumber: fd.get('keyNumber').trim(), annualRent: Number(fd.get('annualRent') || 0),
+          nextRentDue: fd.get('nextRentDue'), holdingMode: fd.get('holdingMode'),
+          nominee: fd.get('nominee').trim(), notes: fd.get('notes').trim()
+        };
+      }
+
+      if (editId) {
+        const idx = state.vault[arrName].findIndex(x => x.id === editId);
+        if (idx > -1) state.vault[arrName][idx] = obj;
+      } else {
+        state.vault[arrName].unshift(obj);
+      }
+
+      saveVault();
+      closeVaultModal();
+      state.vaultTab = kind;
+      state.activeView = 'vault';
+      updateNavHighlight();
+      renderView();
+      showToast(editId ? 'Entry updated' : 'Entry added');
+    }
+
+    function deleteVaultItem(arrName, id, label) {
+      openConfirm(`Delete ${label}`, `Remove this ${label.toLowerCase()} from your vault?`, () => {
+        state.vault[arrName] = state.vault[arrName].filter(x => x.id !== id);
+        saveVault();
+        renderView();
+        showToast(`${label} removed`, 'info');
+      });
+    }
+
+    function markInsurancePaid(id) {
+      const ins = state.vault.insurances.find(x => x.id === id);
+      if (!ins || !ins.nextDueDate) return;
+      const d = parseDate(ins.nextDueDate);
+      const months = ins.frequency === 'Monthly' ? 1 : ins.frequency === 'Quarterly' ? 3 : ins.frequency === 'Half-Yearly' ? 6 : 12;
+      const next = addMonths(d, months);
+      ins.nextDueDate = next.toISOString().split('T')[0];
+      saveVault();
+      renderView();
+      showToast(`Premium marked paid. Next due: ${fmtDate(ins.nextDueDate)}`);
+    }
+
+    // =========================================================================
+    // MASTER PDF EXPORT (Cleanly Formatted Printable PDF Report)
+    // =========================================================================
+    function exportMasterPDF() {
+      const now = new Date();
+      const allInv = getAllComputed().filter(i => i.status === 'Active');
+      const fds = allInv.filter(i => i.type === 'FD');
+      const rds = allInv.filter(i => i.type === 'RD');
+      const ppfs = allInv.filter(i => i.type === 'PPF');
+      const { kyc, bankAccounts, insurances, lockers } = state.vault;
+
+      const totalInv = allInv.reduce((s, i) => s + i.calc.invested, 0);
+      const totalVal = allInv.reduce((s, i) => s + i.calc.currentValue, 0);
+      const totalNetInt = allInv.reduce((s, i) => s + i.calc.netInterest, 0);
+
+      const reportHTML = `
+        <div style="font-family: Inter, Arial, sans-serif; color: #0f172a; padding: 12px;">
+          <!-- Header -->
+          <div style="border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h1 style="margin: 0; font-size: 22px; color: #1e293b;">WealthVault • Complete Portfolio &amp; Vault Summary</h1>
+              <p style="margin: 4px 0 0; font-size: 11px; color: #64748b;">Active FDs, RDs, PPF, Bank Accounts, Insurance Policies, Lockers &amp; KYC</p>
+            </div>
+            <div style="text-align: right; font-size: 10px; color: #475569;">
+              <div><strong>Generated:</strong> ${now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+              <div>${kyc.holderName ? `<strong>Holder:</strong> ${esc(kyc.holderName)}` : ''}</div>
+            </div>
+          </div>
+
+          <!-- Summary Strip -->
+          <div class="print-section" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px;">
+            <div style="border: 1px solid #cbd5e1; padding: 8px; border-radius: 6px; background: #f8fafc;">
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b;">Total Invested (Active)</div>
+              <div style="font-size: 14px; font-weight: 700; margin-top: 2px;">${fmtINR(totalInv)}</div>
+            </div>
+            <div style="border: 1px solid #cbd5e1; padding: 8px; border-radius: 6px; background: #f8fafc;">
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b;">Net Interest Earned</div>
+              <div style="font-size: 14px; font-weight: 700; color: #059669; margin-top: 2px;">${fmtINR(totalNetInt)}</div>
+            </div>
+            <div style="border: 1px solid #cbd5e1; padding: 8px; border-radius: 6px; background: #f8fafc;">
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b;">Current Portfolio Value</div>
+              <div style="font-size: 14px; font-weight: 700; color: #4f46e5; margin-top: 2px;">${fmtINR(totalVal)}</div>
+            </div>
+            <div style="border: 1px solid #cbd5e1; padding: 8px; border-radius: 6px; background: #f8fafc;">
+              <div style="font-size: 9px; text-transform: uppercase; color: #64748b;">Active Vault Records</div>
+              <div style="font-size: 11px; font-weight: 600; margin-top: 4px;">${bankAccounts.length} Bank • ${insurances.length} Ins • ${lockers.length} Locker</div>
+            </div>
+          </div>
+
+          <!-- Section 1: KYC / Identity -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #4f46e5; padding-left: 8px; margin: 0 0 8px;">1. Holder Identity &amp; KYC Details</h2>
+            <table class="print-table">
+              <tbody>
+                <tr>
+                  <th style="width:20%;">Holder Name</th><td style="width:30%;">${esc(kyc.holderName || '—')}</td>
+                  <th style="width:20%;">PAN Number</th><td style="width:30%; font-family: monospace; font-weight: 700;">${esc(kyc.panNumber || '—')}</td>
+                </tr>
+                <tr>
+                  <th>CKYC Number</th><td style="font-family: monospace;">${esc(kyc.ckycNumber || '—')}</td>
+                  <th>Aadhaar (Masked)</th><td style="font-family: monospace;">${esc(kyc.aadhaarLast4 || '—')}</td>
+                </tr>
+                <tr>
+                  <th>Email / Mobile</th><td>${esc(kyc.email || '—')} / ${esc(kyc.mobile || '—')}</td>
+                  <th>Address</th><td>${esc(kyc.address || '—')}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Section 2: Bank Accounts -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #0284c7; padding-left: 8px; margin: 0 0 8px;">2. Bank Accounts (${bankAccounts.length})</h2>
+            ${bankAccounts.length === 0 ? `<p style="font-size: 10px; color: #64748b;">No bank accounts recorded.</p>` : `
+              <table class="print-table">
+                <thead><tr><th>Bank</th><th>Type</th><th>Account Number</th><th>IFSC / Branch</th><th>Holding</th><th>Nominee</th><th>Balance</th></tr></thead>
+                <tbody>
+                  ${bankAccounts.map(b => `<tr>
+                    <td><strong>${esc(b.bank)}</strong></td><td>${esc(b.accountType)}</td>
+                    <td style="font-family: monospace;">${esc(b.accountNumber)}</td>
+                    <td>${esc(b.branchIfsc || '—')}<br><span style="color:#64748b;">${esc(b.branchName || '')}</span></td>
+                    <td>${esc(b.holderMode || 'Single')}</td><td>${esc(b.nominee || '—')}</td>
+                    <td>${b.balance ? fmtINR(b.balance) : '—'}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <!-- Section 3: Active FDs -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #4f46e5; padding-left: 8px; margin: 0 0 8px;">3. Active Fixed Deposits — FD (${fds.length})</h2>
+            ${fds.length === 0 ? `<p style="font-size: 10px; color: #64748b;">No active FDs.</p>` : `
+              <table class="print-table">
+                <thead><tr><th>Bank</th><th>FD Number</th><th>Principal</th><th>Rate</th><th>Start Date</th><th>Next Maturity</th><th>Current Value</th><th>Nominee</th></tr></thead>
+                <tbody>
+                  ${fds.map(i => `<tr>
+                    <td><strong>${esc(i.bank)}</strong></td><td style="font-family: monospace;">${esc(i.accountNumber)}</td>
+                    <td>${fmtINR(i.calc.invested)}</td><td>${i.calc.currentRate}%</td>
+                    <td>${fmtDate(i.startDate)}</td><td>${fmtDate(i.calc.nextMaturityDate)}</td>
+                    <td><strong>${fmtINR(i.calc.currentValue)}</strong></td><td>${esc(i.nominee || '—')}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <!-- Section 4: Active RDs -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #10b981; padding-left: 8px; margin: 0 0 8px;">4. Active Recurring Deposits — RD (${rds.length})</h2>
+            ${rds.length === 0 ? `<p style="font-size: 10px; color: #64748b;">No active RDs.</p>` : `
+              <table class="print-table">
+                <thead><tr><th>Bank</th><th>RD Number</th><th>Monthly</th><th>Rate</th><th>Start Date</th><th>Maturity Date</th><th>Current Value</th><th>Nominee</th></tr></thead>
+                <tbody>
+                  ${rds.map(i => `<tr>
+                    <td><strong>${esc(i.bank)}</strong></td><td style="font-family: monospace;">${esc(i.accountNumber)}</td>
+                    <td>${fmtINR(i.monthlyInstallment)}</td><td>${i.calc.currentRate}%</td>
+                    <td>${fmtDate(i.startDate)}</td><td>${fmtDate(i.calc.nextMaturityDate)}</td>
+                    <td><strong>${fmtINR(i.calc.currentValue)}</strong></td><td>${esc(i.nominee || '—')}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <!-- Section 5: PPF Accounts -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #f59e0b; padding-left: 8px; margin: 0 0 8px;">5. Active PPF Accounts (${ppfs.length})</h2>
+            ${ppfs.length === 0 ? `<p style="font-size: 10px; color: #64748b;">No active PPF accounts.</p>` : `
+              <table class="print-table">
+                <thead><tr><th>Bank</th><th>PPF Account No</th><th>Invested</th><th>Rate</th><th>Maturity Date</th><th>Current Value</th><th>FY Deposits</th><th>Nominee</th></tr></thead>
+                <tbody>
+                  ${ppfs.map(i => `<tr>
+                    <td><strong>${esc(i.bank)}</strong></td><td style="font-family: monospace;">${esc(i.accountNumber)}</td>
+                    <td>${fmtINR(i.calc.invested)}</td><td>${i.calc.currentRate}%</td>
+                    <td>${fmtDate(i.calc.maturityDate)}</td><td><strong>${fmtINR(i.calc.currentValue)}</strong></td>
+                    <td>${fmtINR(i.calc.currentFYDeposits)}</td><td>${esc(i.nominee || '—')}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <!-- Section 6: Insurance Policies -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #e11d48; padding-left: 8px; margin: 0 0 8px;">6. Insurance Policies (${insurances.length})</h2>
+            ${insurances.length === 0 ? `<p style="font-size: 10px; color: #64748b;">No insurance policies recorded.</p>` : `
+              <table class="print-table">
+                <thead><tr><th>Company / Scheme</th><th>Type</th><th>Policy Number</th><th>Sum Assured</th><th>Premium</th><th>Next Due</th><th>Nominee</th></tr></thead>
+                <tbody>
+                  ${insurances.map(ins => `<tr>
+                    <td><strong>${esc(ins.company)}</strong><br>${esc(ins.schemeName)}</td><td>${esc(ins.type)}</td>
+                    <td style="font-family: monospace;">${esc(ins.policyNumber || '—')}</td>
+                    <td>${fmtINR(ins.sumAssured)}</td><td>${fmtINR(ins.premiumAmount)} (${esc(ins.frequency)})</td>
+                    <td>${fmtDate(ins.nextDueDate)}</td><td>${esc(ins.nominee || '—')}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <!-- Section 7: Bank Lockers -->
+          <div class="print-section">
+            <h2 style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #334155; border-left: 3px solid #d97706; padding-left: 8px; margin: 0 0 8px;">7. Bank Safe Deposit Lockers (${lockers.length})</h2>
+            ${lockers.length === 0 ? `<p style="font-size: 10px; color: #64748b;">No bank lockers recorded.</p>` : `
+              <table class="print-table">
+                <thead><tr><th>Bank</th><th>Branch</th><th>Locker No / Size</th><th>Key No</th><th>Rent / Due</th><th>Holding</th><th>Nominee</th></tr></thead>
+                <tbody>
+                  ${lockers.map(l => `<tr>
+                    <td><strong>${esc(l.bank)}</strong></td><td>${esc(l.branchName || '—')}</td>
+                    <td>${esc(l.lockerNumber)} (${esc(l.size)})</td><td>${esc(l.keyNumber || '—')}</td>
+                    <td>${fmtINR(l.annualRent)} • ${fmtDate(l.nextRentDue)}</td>
+                    <td>${esc(l.holdingMode || 'Single')}</td><td>${esc(l.nominee || '—')}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <div style="margin-top: 20px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 9px; color: #64748b; text-align: center;">
+            Confidential Personal Financial Summary • Generated locally by WealthVault • Store securely
+          </div>
+        </div>
+      `;
+
+      const container = document.getElementById('print-report');
+      container.innerHTML = reportHTML;
+      showToast('Print tip: Enable "Background graphics" & select "Save as PDF"', 'info');
+      setTimeout(() => { window.print(); }, 250);
+    }
+
+    // =========================================================================
+    // VIEW: INVESTMENTS LIST
     // =========================================================================
     function renderInvestmentsHTML() {
       const q = (state.filters.search || '').toLowerCase();
@@ -1264,16 +2324,18 @@
               <h2 class="text-xl md:text-2xl font-bold tracking-tight">Investments</h2>
               <p class="text-xs text-slate-500 dark:text-zinc-400">Tap any card for statement, calculators & overrides</p>
             </div>
-            <div class="flex items-center gap-1 bg-white dark:bg-surface p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
-              <button onclick="state.listMode='card'; renderView();" class="p-1.5 rounded-lg ${state.listMode === 'card' ? 'bg-indigo-600 text-white' : 'text-slate-400'}"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
-              <button onclick="state.listMode='compact'; renderView();" class="p-1.5 rounded-lg ${state.listMode === 'compact' ? 'bg-indigo-600 text-white' : 'text-slate-400'}"><i data-lucide="list" class="w-4 h-4"></i></button>
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1 bg-white dark:bg-surface p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
+                <button onclick="const sy=window.scrollY; state.listMode='card'; renderView(); window.scrollTo(0, sy);" class="p-1.5 rounded-lg ${state.listMode === 'card' ? 'bg-indigo-600 text-white' : 'text-slate-400'}"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+                <button onclick="const sy=window.scrollY; state.listMode='compact'; renderView(); window.scrollTo(0, sy);" class="p-1.5 rounded-lg ${state.listMode === 'compact' ? 'bg-indigo-600 text-white' : 'text-slate-400'}"><i data-lucide="list" class="w-4 h-4"></i></button>
+              </div>
             </div>
           </div>
 
           <div class="space-y-2.5">
             <div class="relative">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" placeholder="Search FD number, bank, nominee, IFSC, notes..." value="${state.filters.search}"
+              <input type="text" placeholder="Search FD number, bank, nominee, IFSC, notes..." value="${esc(state.filters.search)}"
                 oninput="state.filters.search=this.value; renderView();"
                 class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-surface border border-slate-200 dark:border-zinc-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
@@ -1285,6 +2347,11 @@
               ${['All', 'Active', 'Matured', 'Closed'].map(s => `
                 <button onclick="state.filters.listStatus='${s}'; renderView();" class="px-3 py-1.5 rounded-full text-xs font-semibold ${state.filters.listStatus === s ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-surface border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'}">${s}</button>
               `).join('')}
+              ${(state.filters.search || state.filters.listType !== 'All' || state.filters.listStatus !== 'All') ? `
+                <button onclick="state.filters.search=''; state.filters.listType='All'; state.filters.listStatus='All'; renderView();" class="ml-auto px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-500 whitespace-nowrap shrink-0">
+                  Clear filters (${(state.filters.search ? 1 : 0) + (state.filters.listType !== 'All' ? 1 : 0) + (state.filters.listStatus !== 'All' ? 1 : 0)}) ✕
+                </button>
+              ` : ''}
             </div>
           </div>
 
@@ -1315,7 +2382,7 @@
                           <span class="font-semibold text-indigo-500">${i.calc.currentRate}% p.a.</span> • +<span class="text-emerald-500 font-semibold money">${fmtINR(i.calc.netInterest)}</span>
                         </div>
                         <div class="text-[11px] text-slate-400 dark:text-zinc-500 truncate mt-1">
-                          A/C ${i.accountNumber} ${i.nominee ? `• ${i.nominee}` : ''}
+                          A/C <span class="acct-mask">${esc(i.accountNumber)}</span> ${i.nominee ? `• ${esc(i.nominee)}` : ''}
                         </div>
                       </div>
                       <div class="relative flex items-center justify-center shrink-0">
@@ -1336,7 +2403,7 @@
               ${items.map(i => `
                 <div onclick="openDetailModal('${i.id}')" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-surface2/60 transition">
                   <div class="min-w-0">
-                    <p class="text-sm font-bold truncate">${BANK_META[i.bank]?.short || i.bank} ${i.type} <span class="text-xs font-normal text-slate-400">• ${i.accountNumber}</span></p>
+                    <p class="text-sm font-bold truncate">${BANK_META[i.bank]?.short || i.bank} ${i.type} <span class="text-xs font-normal text-slate-400">• <span class="acct-mask">${esc(i.accountNumber)}</span></span></p>
                     <p class="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">${i.calc.nextLabel}: ${fmtDate(i.calc.nextMaturityDate)} • ${i.calc.currentRate}%</p>
                   </div>
                   <div class="text-right shrink-0">
@@ -1359,7 +2426,6 @@
       const threshold = state.settings.isSeniorCitizen ? 100000 : 50000;
       const items = getAllComputed();
 
-      // Group FD/RD current FY interest by bank
       const bankInterest = {};
       let totalTaxableInterest = 0;
       items.filter(i => i.type === 'FD' || i.type === 'RD').forEach(i => {
@@ -1381,7 +2447,6 @@
             </button>
           </div>
 
-          <!-- Top Summary Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80">
               <p class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wide">Taxable FD/RD Interest (FY ${fyInfo.label})</p>
@@ -1397,7 +2462,6 @@
             </div>
           </div>
 
-          <!-- TDS Radar by Bank -->
           <div class="bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-bold">TDS Threshold Radar (Per Bank)</h3>
@@ -1417,7 +2481,7 @@
                     <div>
                       <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-bold flex items-center gap-2">
-                          <span class="px-2 py-0.5 rounded-md text-[10px] border ${BANK_META[bank]?.badge || BANK_META['Other'].badge}">${bank}</span>
+                          <span class="px-2 py-0.5 rounded-md text-[10px] border ${BANK_META[bank]?.badge || BANK_META['Other'].badge}">${esc(bank)}</span>
                           ${isOver ? `<span class="text-rose-500 font-semibold text-[10px]">TDS LIKELY</span>` : (isNear ? `<span class="text-amber-500 font-semibold text-[10px]">NEAR LIMIT</span>` : '')}
                         </span>
                         <span class="font-bold tabular-nums money">${fmtINR(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
@@ -1437,7 +2501,7 @@
     }
 
     // =========================================================================
-    // DETAIL MODAL (Includes PPF What-If, FD Renewal Compare, Penalty Calc)
+    // DETAIL MODAL
     // =========================================================================
     function openDetailModal(id, tab = 'statement') {
       state.activeDetailId = id;
@@ -1450,18 +2514,17 @@
         <div class="p-5 border-b border-slate-100 dark:border-zinc-800 flex items-start justify-between gap-3 shrink-0">
           <div>
             <div class="flex items-center gap-2 mb-1 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${bm.badge}">${inv.bank}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${bm.badge}">${esc(inv.bank)}</span>
               <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-surface2">${inv.type}</span>
               ${inv.tdsApplicable ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-400">TDS 10%</span>` : ''}
             </div>
-            <h3 class="text-lg font-bold">A/C: ${inv.accountNumber}</h3>
-            <p class="text-xs text-slate-500 dark:text-zinc-400">Started ${fmtDate(inv.startDate)} • ${inv.holdingMode || 'Single'} • Nominee: ${inv.nominee || '—'} ${inv.branchIfsc ? `• IFSC: ${inv.branchIfsc}` : ''}</p>
+            <h3 class="text-lg font-bold">A/C: <span class="acct-mask">${esc(inv.accountNumber)}</span></h3>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Started ${fmtDate(inv.startDate)} • ${esc(inv.holdingMode || 'Single')} • Nominee: ${esc(inv.nominee || '—')} ${inv.branchIfsc ? `• IFSC: <span class="acct-mask">${esc(inv.branchIfsc)}</span>` : ''}</p>
           </div>
           <button onclick="closeDetailModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-surface2 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-5 space-y-5">
-          <!-- KPI Grid -->
+        <div id="detail-modal-scroll" class="flex-1 overflow-y-auto p-5 space-y-5">
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2">
               <p class="text-[10px] text-slate-500 dark:text-zinc-400 uppercase font-semibold">Total Invested</p>
@@ -1506,17 +2569,8 @@
                 <p class="text-base font-bold tabular-nums money text-emerald-500 mt-0.5">${fmtINR(inv.calc.projectedMaturityValue)}</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">At ${inv.calc.currentRate}% p.a.</p>
               </div>
-              <div class="p-3 rounded-xl border ${inv.calc.loanEligible ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-slate-50 dark:bg-surface2 border-slate-200/70 dark:border-zinc-800/70'} flex items-center justify-between">
-                <div><p class="text-[10px] uppercase font-semibold text-slate-500">Loan Eligibility</p><p class="text-xs font-bold mt-0.5">${inv.calc.loanStatus}</p></div>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${inv.calc.loanEligible ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-zinc-700 text-slate-500'}">${inv.calc.loanEligible ? 'OPEN' : 'LOCKED'}</span>
-              </div>
-              <div class="p-3 rounded-xl border ${inv.calc.withdrawalEligible ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-slate-50 dark:bg-surface2 border-slate-200/70 dark:border-zinc-800/70'} flex items-center justify-between">
-                <div><p class="text-[10px] uppercase font-semibold text-slate-500">Partial Withdrawal</p><p class="text-xs font-bold mt-0.5">${inv.calc.withdrawalStatus}</p></div>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${inv.calc.withdrawalEligible ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-zinc-700 text-slate-500'}">${inv.calc.withdrawalEligible ? 'OPEN' : 'LOCKED'}</span>
-              </div>
             </div>
 
-            <!-- PPF 5th-of-Month What-If Estimator -->
             <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
               <p class="text-xs font-bold text-indigo-400">5th-of-Month "What-If" Estimator</p>
               <div class="flex items-center gap-2">
@@ -1527,7 +2581,6 @@
               <p id="ppf-whatif-result" class="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed"></p>
             </div>
 
-            <!-- PPF Limit Bar -->
             <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
               <div class="flex justify-between text-xs mb-1.5">
                 <span class="font-semibold text-amber-500">FY ${inv.calc.currentFYLabel} Limit</span>
@@ -1545,7 +2598,6 @@
           ` : ''}
 
           ${inv.type === 'FD' ? `
-            <!-- FD Renewal Rate Comparison & Premature Withdrawal Calculator -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface2 border border-slate-200 dark:border-zinc-800 space-y-2">
                 <p class="text-xs font-bold text-indigo-400">Renewal Rate Comparison</p>
@@ -1570,7 +2622,7 @@
           ` : ''}
 
           ${inv.type === 'PPF' && state.detailTab === 'deposits' ? renderPPFDepositsTab(inv) : renderStatementTable(inv)}
-          ${inv.notes ? `<div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2 text-xs text-slate-600 dark:text-zinc-300"><strong>Notes:</strong> ${inv.notes}</div>` : ''}
+          ${inv.notes ? `<div class="p-3 rounded-xl bg-slate-50 dark:bg-surface2 text-xs text-slate-600 dark:text-zinc-300"><strong>Notes:</strong> ${esc(inv.notes)}</div>` : ''}
         </div>
 
         <div class="p-4 border-t border-slate-100 dark:border-zinc-800 bg-slate-50 dark:bg-oled/50 flex flex-wrap gap-2 justify-between shrink-0">
@@ -1578,7 +2630,10 @@
             <button onclick="closeDetailModal(); openInvestmentModal('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Edit</button>
             ${inv.type === 'PPF' ? `<button onclick="openPpfDepositModal('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Add Deposit</button>` : ''}
           </div>
-          <button onclick="confirmDeleteInv('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-semibold">Delete</button>
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('detail-modal-scroll')?.scrollTo({top:0, behavior:'smooth'});" class="touch-control px-3 py-2 rounded-xl bg-slate-200/70 dark:bg-surface2 text-slate-600 dark:text-zinc-300 text-xs font-semibold">↑ Top</button>
+            <button onclick="confirmDeleteInv('${inv.id}')" class="touch-control px-4 py-2 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-semibold">Delete</button>
+          </div>
         </div>
       `;
 
@@ -1717,7 +2772,7 @@
                 <div class="p-3 flex items-center justify-between gap-2 text-xs">
                   <div>
                     <p class="font-bold tabular-nums money">${fmtINR(d.amount)} <span class="font-normal text-slate-400">• ${fmtDate(d.date)}</span></p>
-                    <p class="text-[11px] text-slate-500">${d.note || 'Voluntary deposit'} • <span class="${earns ? 'text-emerald-500' : 'text-amber-400'}">${earns ? 'Same month' : 'Next month'}</span></p>
+                    <p class="text-[11px] text-slate-500">${esc(d.note || 'Voluntary deposit')} • <span class="${earns ? 'text-emerald-500' : 'text-amber-400'}">${earns ? 'Same month' : 'Next month'}</span></p>
                   </div>
                   <div class="flex gap-1.5">
                     <button onclick="openPpfDepositModal('${inv.id}', '${d.id}')" class="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 font-semibold">Edit</button>
@@ -1848,7 +2903,7 @@
     }
 
     // =========================================================================
-    // ADD / EDIT INVESTMENT MODAL (with Branch/IFSC & Holding Mode)
+    // ADD / EDIT INVESTMENT MODAL
     // =========================================================================
     function openInvestmentModal(editId = null) {
       const existing = editId ? state.investments.find(i => i.id === editId) : null;
@@ -1871,7 +2926,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div><label class="block text-xs font-semibold mb-1">Bank</label><select name="bank" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${BANKS.map(b => `<option value="${b}" ${v.bank === b ? 'selected' : ''}>${b}</option>`).join('')}</select></div>
-            <div><label class="block text-xs font-semibold mb-1">Account / FD Number</label><input type="text" name="accountNumber" required value="${v.accountNumber}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Account / FD Number</label><input type="text" name="accountNumber" required value="${esc(v.accountNumber)}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div><label class="block text-xs font-semibold mb-1">Start / Opening Date</label><input type="date" name="startDate" required value="${v.startDate}" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
@@ -1881,11 +2936,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div><label class="block text-xs font-semibold mb-1">Status</label><select name="status" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Active', 'Matured', 'Closed'].map(s => `<option value="${s}" ${v.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
             <div><label class="block text-xs font-semibold mb-1">Holding Mode</label><select name="holdingMode" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none">${['Single', 'Either or Survivor', 'Joint'].map(h => `<option value="${h}" ${(v.holdingMode || 'Single') === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
-            <div><label class="block text-xs font-semibold mb-1">Branch / IFSC</label><input type="text" name="branchIfsc" value="${v.branchIfsc || ''}" placeholder="Optional" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Branch / IFSC</label><input type="text" name="branchIfsc" value="${esc(v.branchIfsc || '')}" placeholder="Optional" class="touch-control w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div><label class="block text-xs font-semibold mb-1">Nominee</label><input type="text" name="nominee" value="${v.nominee || ''}" placeholder="Optional" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
-            <div><label class="block text-xs font-semibold mb-1">Notes</label><input type="text" name="notes" value="${v.notes || ''}" placeholder="Optional" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Nominee</label><input type="text" name="nominee" value="${esc(v.nominee || '')}" placeholder="Optional" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
+            <div><label class="block text-xs font-semibold mb-1">Notes</label><input type="text" name="notes" value="${esc(v.notes || '')}" placeholder="Optional" class="touch-control w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-surface2 text-sm outline-none"></div>
           </div>
           <button type="submit" class="touch-control w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-md">${existing ? 'Save Changes' : 'Add Investment'}</button>
         </form>
@@ -1970,29 +3025,66 @@
     const closeInvestmentModal = () => document.getElementById('inv-modal').classList.add('hidden');
 
     // =========================================================================
-    // VIEW: CALENDAR
+    // VIEW: CALENDAR (Now includes Insurance Premium & Locker Rent Dues)
     // =========================================================================
     function renderCalendarHTML() {
-      const items = getAllComputed().filter(i => i.status === 'Active');
-      const grouped = {};
-      items.sort((a, b) => a.calc.nextMaturityDate - b.calc.nextMaturityDate).forEach(i => {
-        const key = i.calc.nextMaturityDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-        if (!grouped[key]) grouped[key] = [];
-        grouped[key].push(i);
+      const events = [];
+      getAllComputed().filter(i => i.status === 'Active').forEach(i => {
+        events.push({
+          date: i.calc.nextMaturityDate,
+          title: `${i.bank} • ${i.type}`,
+          sub: `${i.calc.nextLabel} • ${i.calc.daysRemaining}d`,
+          amount: i.calc.currentValue,
+          meta: `${i.calc.currentRate}%`,
+          badge: 'bg-indigo-500/15 text-indigo-400',
+          onClick: `openDetailModal('${i.id}')`
+        });
       });
+      (state.vault.insurances || []).filter(x => x.status !== 'Inactive' && x.nextDueDate).forEach(ins => {
+        const d = parseDate(ins.nextDueDate);
+        events.push({
+          date: d,
+          title: `${ins.company} • ${ins.schemeName}`,
+          sub: `Insurance Premium (${ins.frequency})`,
+          amount: ins.premiumAmount,
+          meta: `${diffDays(todayDate(), d)}d`,
+          badge: 'bg-rose-500/15 text-rose-400',
+          onClick: `state.vaultTab='insurance'; navigateTo('vault');`
+        });
+      });
+      (state.vault.lockers || []).filter(x => x.nextRentDue).forEach(l => {
+        const d = parseDate(l.nextRentDue);
+        events.push({
+          date: d,
+          title: `${l.bank} Locker ${l.lockerNumber}`,
+          sub: `Annual Locker Rent`,
+          amount: l.annualRent,
+          meta: `${diffDays(todayDate(), d)}d`,
+          badge: 'bg-amber-500/15 text-amber-400',
+          onClick: `state.vaultTab='locker'; navigateTo('vault');`
+        });
+      });
+
+      const grouped = {};
+      events.sort((a, b) => a.date - b.date).forEach(ev => {
+        const key = ev.date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(ev);
+      });
+
       return `
         <div class="space-y-5 animate-fade">
-          <div><h2 class="text-xl md:text-2xl font-bold tracking-tight">Maturity Calendar</h2><p class="text-xs text-slate-500">FD/RD maturities, auto-renewals & PPF March 31 credits</p></div>
+          <div><h2 class="text-xl md:text-2xl font-bold tracking-tight">Calendar & Reminders</h2><p class="text-xs text-slate-500">FD/RD maturities, PPF credits, insurance premiums & locker rent</p></div>
           ${Object.entries(grouped).map(([month, list]) => `
             <div class="space-y-2">
               <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${month}</h3>
-              ${list.map(i => `
-                <div onclick="openDetailModal('${i.id}')" class="cursor-pointer bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+              ${list.map(ev => `
+                <div onclick="${ev.onClick}" class="cursor-pointer bg-white dark:bg-surface p-4 rounded-2xl border border-slate-200 dark:border-zinc-800/80 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-surface2 flex flex-col items-center justify-center shrink-0"><span class="text-sm font-bold leading-none tabular-nums">${i.calc.nextMaturityDate.getDate()}</span><span class="text-[9px] uppercase text-slate-500 mt-0.5">${i.calc.nextMaturityDate.toLocaleDateString('en-IN', { month: 'short' })}</span></div>
-                    <div class="min-w-0"><p class="text-sm font-bold truncate">${i.bank} • ${i.type}</p><p class="text-[11px] text-slate-500">${i.calc.nextLabel} • ${i.calc.daysRemaining}d</p></div>
+                    <div class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-surface2 flex flex-col items-center justify-center shrink-0"><span class="text-sm font-bold leading-none tabular-nums">${ev.date.getDate()}</span><span class="text-[9px] uppercase text-slate-500 mt-0.5">${ev.date.toLocaleDateString('en-IN', { month: 'short' })}</span></div>
+                    <div class="min-w-0"><p class="text-sm font-bold truncate">${esc(ev.title)}</p><p class="text-[11px] text-slate-500">${esc(ev.sub)}</p></div>
                   </div>
-                  <div class="text-right shrink-0"><p class="text-sm font-bold tabular-nums money">${fmtINR(i.calc.currentValue)}</p><p class="text-[10px] font-semibold text-emerald-500">${i.calc.currentRate}%</p></div>
+                  <div class="text-right shrink-0"><p class="text-sm font-bold tabular-nums money">${fmtINR(ev.amount)}</p><span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${ev.badge}">${esc(ev.meta)}</span></div>
                 </div>
               `).join('')}
             </div>
@@ -2002,47 +3094,57 @@
     }
 
     // =========================================================================
-    // VIEW: SETTINGS (Backup Age Indicator, Senior Citizen TDS, CSV Export)
+    // VIEW: SETTINGS (Includes Full Vault Backup & Master PDF Export)
     // =========================================================================
     function renderSettingsHTML() {
       const lastB = state.settings.lastBackupDate;
       let backupText = 'Never';
       let isStale = true;
       if (lastB) {
+        const dObj = new Date(lastB);
         const days = Math.max(0, diffDays(parseDate(lastB.split('T')[0]), todayDate()));
-        backupText = days === 0 ? 'Today' : `${days} day(s) ago`;
+        const exact = isNaN(dObj) ? lastB : dObj.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        backupText = `${days === 0 ? 'Today' : `${days} day(s) ago`} • ${exact}`;
         isStale = days > 30;
       }
 
       return `
         <div class="max-w-xl space-y-5 animate-fade">
-          <div><h2 class="text-xl md:text-2xl font-bold tracking-tight">Settings & Backup</h2><p class="text-xs text-slate-500">Tax thresholds, backup health & data exports</p></div>
+          <div><h2 class="text-xl md:text-2xl font-bold tracking-tight">Settings & Backup</h2><p class="text-xs text-slate-500">Tax thresholds, PDF reports, backup health & data exports</p></div>
           <div class="bg-white dark:bg-surface rounded-2xl border border-slate-200 dark:border-zinc-800/80 divide-y divide-slate-100 dark:divide-zinc-800/70 overflow-hidden">
+            <label class="p-4 flex items-center justify-between gap-3 cursor-pointer">
+              <div><p class="text-sm font-semibold">Mask Account Numbers & IFSC</p><p class="text-xs text-slate-500">Blur A/C numbers and IFSC codes for safe screenshots</p></div>
+              <input type="checkbox" ${state.settings.maskAccounts ? 'checked' : ''} onchange="toggleMaskAccounts();" class="w-5 h-5 accent-indigo-600">
+            </label>
             <label class="p-4 flex items-center justify-between gap-3 cursor-pointer">
               <div><p class="text-sm font-semibold">Senior Citizen TDS Threshold</p><p class="text-xs text-slate-500">Switch TDS Radar limit from ₹50,000 to ₹1,00,000</p></div>
               <input type="checkbox" ${state.settings.isSeniorCitizen ? 'checked' : ''} onchange="state.settings.isSeniorCitizen=this.checked; saveSettings(); showToast('TDS threshold updated');" class="w-5 h-5 accent-indigo-600">
             </label>
             <div class="p-4 flex items-center justify-between gap-3">
+              <div><p class="text-sm font-semibold">Export Complete PDF Report</p><p class="text-xs text-slate-500">Active FD, RD, PPF, Bank Accounts, Insurance, Lockers & KYC</p></div>
+              <button onclick="exportMasterPDF()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold shrink-0">Export PDF</button>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3">
               <div>
-                <p class="text-sm font-semibold flex items-center gap-2">Export JSON Backup ${isStale ? '<span class="w-2.5 h-2.5 rounded-full bg-amber-500" title="Backup overdue"></span>' : ''}</p>
-                <p class="text-xs text-slate-500">Last backed up: <strong>${backupText}</strong></p>
+                <p class="text-sm font-semibold flex items-center gap-2">Export Full JSON Backup ${isStale ? '<span class="w-2.5 h-2.5 rounded-full bg-amber-500" title="Backup overdue"></span>' : ''}</p>
+                <p class="text-xs text-slate-500">Includes investments + vault • Last: <strong>${backupText}</strong></p>
               </div>
               <button onclick="exportBackup()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shrink-0">Export JSON</button>
             </div>
             <div class="p-4 flex items-center justify-between gap-3">
               <div><p class="text-sm font-semibold">Export FY Interest Statement (CSV)</p><p class="text-xs text-slate-500">Accountant-friendly spreadsheet for ITR filing</p></div>
-              <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold shrink-0">Export CSV</button>
+              <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold shrink-0">Export CSV</button>
             </div>
             <div class="p-4 flex items-center justify-between gap-3">
-              <div><p class="text-sm font-semibold">Import JSON Backup</p><p class="text-xs text-slate-500">Restore from a previously saved backup</p></div>
+              <div><p class="text-sm font-semibold">Import JSON Backup</p><p class="text-xs text-slate-500">Supports both v3 (investments + vault) and legacy arrays</p></div>
               <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-100 dark:bg-surface2 text-xs font-semibold shrink-0">Import<input type="file" accept=".json" class="hidden" onchange="importBackup(event)"></label>
             </div>
             <div class="p-4 flex items-center justify-between gap-3">
-              <div><p class="text-sm font-semibold text-amber-500">Reset Sample Data</p><p class="text-xs text-slate-500">Restore default ICICI, SBI, Indian Bank & Canara samples</p></div>
+              <div><p class="text-sm font-semibold text-amber-500">Reset Sample Data</p><p class="text-xs text-slate-500">Restore default samples for investments & vault</p></div>
               <button onclick="resetSampleData()" class="px-4 py-2 rounded-xl bg-amber-500/15 text-amber-400 text-xs font-semibold shrink-0">Reset</button>
             </div>
             <div class="p-4 flex items-center justify-between gap-3">
-              <div><p class="text-sm font-semibold text-rose-500">Clear All Data</p><p class="text-xs text-slate-500">Delete every investment from this browser</p></div>
+              <div><p class="text-sm font-semibold text-rose-500">Clear All Data</p><p class="text-xs text-slate-500">Delete every record from this browser</p></div>
               <button onclick="clearAllData()" class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-semibold shrink-0">Clear All</button>
             </div>
           </div>
@@ -2051,7 +3153,8 @@
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify(state.investments, null, 2)], { type: 'application/json' });
+      const payload = { version: 4, exportedAt: new Date().toISOString(), investments: state.investments, vault: state.vault };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `wealthvault-backup-${new Date().toISOString().split('T')[0]}.json`;
@@ -2059,7 +3162,7 @@
       state.settings.lastBackupDate = new Date().toISOString();
       saveSettings();
       if (state.activeView === 'settings') renderView();
-      showToast('JSON backup exported');
+      showToast('Full JSON backup exported');
     }
 
     function exportCSV() {
@@ -2089,22 +3192,54 @@
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (Array.isArray(parsed)) { state.investments = parsed; saveData(); renderView(); showToast('Backup restored'); }
-          else showToast('Invalid backup file', 'error');
-        } catch (err) { showToast('Could not parse JSON', 'error'); }
+          if (Array.isArray(parsed)) {
+            state.investments = parsed;
+            saveData();
+            renderView();
+            showToast('Legacy investments backup restored');
+          } else if (parsed && Array.isArray(parsed.investments)) {
+            state.investments = parsed.investments;
+            if (parsed.vault) {
+              state.vault = {
+                kyc: { ...SAMPLE_VAULT.kyc, ...(parsed.vault.kyc || {}) },
+                bankAccounts: Array.isArray(parsed.vault.bankAccounts) ? parsed.vault.bankAccounts : [],
+                insurances: Array.isArray(parsed.vault.insurances) ? parsed.vault.insurances : [],
+                lockers: Array.isArray(parsed.vault.lockers) ? parsed.vault.lockers : []
+              };
+              saveVault();
+            }
+            saveData();
+            renderView();
+            showToast('Full backup restored');
+          } else {
+            showToast('Invalid backup file', 'error');
+          }
+        } catch (err) {
+          showToast('Could not parse JSON', 'error');
+        }
       };
       reader.readAsText(file);
     }
 
     function resetSampleData() {
-      openConfirm('Reset Sample Data', 'Replace current portfolio with default samples?', () => {
-        state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA)); saveData(); renderView(); showToast('Sample data restored');
+      openConfirm('Reset Sample Data', 'Replace current portfolio and vault with default samples?', () => {
+        state.investments = JSON.parse(JSON.stringify(SAMPLE_DATA));
+        state.vault = JSON.parse(JSON.stringify(SAMPLE_VAULT));
+        saveData();
+        saveVault();
+        renderView();
+        showToast('Sample data restored');
       });
     }
 
     function clearAllData() {
-      openConfirm('Clear All Data', 'Remove all investments from localStorage?', () => {
-        state.investments = []; saveData(); renderView(); showToast('All data cleared', 'info');
+      openConfirm('Clear All Data', 'Remove all investments and vault records from localStorage?', () => {
+        state.investments = [];
+        state.vault = { kyc: { holderName: '', panNumber: '', ckycNumber: '', aadhaarLast4: '', email: '', mobile: '', address: '' }, bankAccounts: [], insurances: [], lockers: [] };
+        saveData();
+        saveVault();
+        renderView();
+        showToast('All data cleared', 'info');
       });
     }
 
@@ -2115,14 +3250,6 @@
     initTheme();
     loadData();
     navigateTo('dashboard');
-  </script>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
   </script>
 </body>
 </html>
